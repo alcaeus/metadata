@@ -12,7 +12,7 @@ use MongoDB\Codec\EncodeIfSupported;
  *
  * @template-implements Type<mixed, mixed>
  */
-final readonly class Nullable implements Type
+final readonly class Nullable implements Type, WrappingType
 {
     /** @use DecodeIfSupported<mixed, mixed> */
     use DecodeIfSupported;
@@ -22,6 +22,12 @@ final readonly class Nullable implements Type
     /** @param Type<*, *> $type */
     public function __construct(public Type $type)
     {
+    }
+
+    /** @return list<Type<*, *>> */
+    public function getWrappedTypes(): array
+    {
+        return [$this->type];
     }
 
     public function canDecode(mixed $value): bool

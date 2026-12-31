@@ -15,6 +15,12 @@ use function assert;
 
 final class AttributeLoader implements Loader
 {
+    /** @param class-string $className */
+    public function isMapped(string $className): bool
+    {
+        return (bool) new ReflectionClass($className)->getAttributes(Document::class, ReflectionAttribute::IS_INSTANCEOF);
+    }
+
     /**
      * @param class-string<T> $className
      *

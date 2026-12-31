@@ -12,7 +12,7 @@ use function array_map;
 use function is_array;
 
 /** @template-implements Type<BSONDocument, array> */
-final readonly class Hash implements Type
+final readonly class Hash implements Type, WrappingType
 {
     /** @use DecodeIfSupported<BSONDocument, array> */
     use DecodeIfSupported;
@@ -22,6 +22,12 @@ final readonly class Hash implements Type
     /** @param Type<*, *> $itemType */
     public function __construct(private Type $itemType = new Raw())
     {
+    }
+
+    /** @return list<Type<*, *>> */
+    public function getWrappedTypes(): array
+    {
+        return [$this->itemType];
     }
 
     public function canDecode(mixed $value): bool
