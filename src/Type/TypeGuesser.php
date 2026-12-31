@@ -8,6 +8,7 @@ use Alcaeus\Metadata\DocumentMetadataStore;
 use DateTime as NativeDateTime;
 use DateTimeImmutable;
 use InvalidArgumentException;
+use MongoDB\BSON\ObjectId as BSONObjectId;
 use Symfony\Component\TypeInfo\Type as TypeInfo;
 use Symfony\Component\TypeInfo\TypeIdentifier;
 
@@ -60,6 +61,10 @@ final class TypeGuesser
     {
         if ($type->isIdentifiedBy(DateTimeImmutable::class) || $type->isIdentifiedBy(NativeDateTime::class)) {
             return new DateTime($type->getClassName());
+        }
+
+        if ($type->isIdentifiedBy(BSONObjectId::class)) {
+            return new ObjectId();
         }
 
         $documentMetadata = $store->tryGetMetadata($type->getClassName());

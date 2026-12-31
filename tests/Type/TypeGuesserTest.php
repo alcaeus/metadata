@@ -12,6 +12,7 @@ use Alcaeus\Metadata\Type\FloatType;
 use Alcaeus\Metadata\Type\Hash;
 use Alcaeus\Metadata\Type\IntType;
 use Alcaeus\Metadata\Type\Nullable;
+use Alcaeus\Metadata\Type\ObjectId;
 use Alcaeus\Metadata\Type\ObjectType;
 use Alcaeus\Metadata\Type\PackedArray;
 use Alcaeus\Metadata\Type\Raw;
@@ -24,6 +25,7 @@ use Alcaeus\Tests\Metadata\Type\Fixtures\TestClass;
 use DateTimeImmutable;
 use Generator;
 use InvalidArgumentException;
+use MongoDB\BSON\ObjectId as BSONObjectId;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -110,6 +112,11 @@ class TypeGuesserTest extends TestCase
                 new DateTime(),
             ),
             TypeInfo::union(TypeInfo::object(TestClass::class), TypeInfo::object(DateTimeImmutable::class)),
+        ];
+
+        yield 'ObjectId' => [
+            new ObjectId(),
+            TypeInfo::object(BSONObjectId::class),
         ];
 
         $metadataStore = new DocumentMetadataStore();
