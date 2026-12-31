@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Alcaeus\Metadata\Type;
 
-use Closure;
 use DateTime as NativeDateTime;
 use DateTimeImmutable;
 use DateTimeInterface;
@@ -26,13 +25,9 @@ final readonly class DateTime implements Type
     /** @use EncodeIfSupported<UTCDateTime, DateTimeType> */
     use EncodeIfSupported;
 
-    /** @var Closure(DateTimeInterface): DateTimeType */
-    private Closure $createInstance;
-
     /** @param class-string<DateTimeType> $dateTimeClass */
     public function __construct(private string $dateTimeClass = DateTimeImmutable::class)
     {
-        $this->createInstance = $this->dateTimeClass::createFromInterface(...);
     }
 
     public function canDecode(mixed $value): bool
@@ -47,8 +42,7 @@ final readonly class DateTime implements Type
 
     public function decode(mixed $value): NativeDateTime|DateTimeImmutable
     {
-        return $this->createInstance
-            ->__invoke($value->toDateTime())
+        return $this->dateTimeClass::createFromInterface($value->toDateTime())
             ->setTimezone(new DateTimeZone(date_default_timezone_get()));
     }
 

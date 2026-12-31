@@ -14,14 +14,6 @@ use ReflectionProperty;
 #[CoversClass(FieldMetadata::class)]
 class FieldMetadataTest extends TestCase
 {
-    private Type $mockType;
-
-    protected function setUp(): void
-    {
-        // Create a test class property for testing
-        $this->mockType = $this->createMock(Type::class);
-    }
-
     public function testConstructorWithoutType(): void
     {
         $reflectionProperty = new ReflectionProperty($this->getTestObject(), 'testProperty');
@@ -92,9 +84,10 @@ class FieldMetadataTest extends TestCase
     public function testGetEncodedValueWithType(): void
     {
         $testObject = $this->getTestObject();
+        $type = $this->createMock(Type::class);
         $testObject->testProperty = 'raw value';
 
-        $this->mockType->expects(self::once())
+        $type->expects(self::once())
             ->method('encode')
             ->with('raw value')
             ->willReturn('encoded value');
@@ -102,7 +95,7 @@ class FieldMetadataTest extends TestCase
         $fieldMetadata = new FieldMetadata(
             new ReflectionProperty($testObject, 'testProperty'),
             'test_field',
-            $this->mockType,
+            $type,
         );
 
         $result = $fieldMetadata->getEncodedValue($testObject);
@@ -127,8 +120,9 @@ class FieldMetadataTest extends TestCase
     public function testSetEncodedValueWithType(): void
     {
         $testObject = $this->getTestObject();
+        $type = $this->createMock(Type::class);
 
-        $this->mockType->expects(self::once())
+        $type->expects(self::once())
             ->method('decode')
             ->with('bson value')
             ->willReturn('decoded value');
@@ -136,7 +130,7 @@ class FieldMetadataTest extends TestCase
         $fieldMetadata = new FieldMetadata(
             new ReflectionProperty($testObject, 'testProperty'),
             'test_field',
-            $this->mockType,
+            $type,
         );
 
         $fieldMetadata->setEncodedValue($testObject, 'bson value');

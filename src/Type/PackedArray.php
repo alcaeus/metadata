@@ -12,11 +12,7 @@ use function array_map;
 use function array_values;
 use function is_array;
 
-/**
- * @template ItemBSONType
- * @template ItemNativeType
- * @template-implements Type<BSONPackedArray, array>
- */
+/** @template-implements Type<BSONPackedArray, array> */
 final readonly class PackedArray implements Type
 {
     /** @use DecodeIfSupported<BSONPackedArray, array> */
@@ -24,8 +20,8 @@ final readonly class PackedArray implements Type
     /** @use EncodeIfSupported<BSONPackedArray, array> */
     use EncodeIfSupported;
 
-    /** @param Type<ItemBSONType, ItemNativeType>|null $itemType */
-    public function __construct(private ?Type $itemType = null)
+    /** @param Type<*, *> $itemType */
+    public function __construct(private Type $itemType = new Raw())
     {
     }
 
@@ -40,34 +36,28 @@ final readonly class PackedArray implements Type
     }
 
     /**
-     * @param BSONPackedArray<ItemBSONType> $value
+     * @param BSONPackedArray $value
      *
-     * @return list<ItemNativeType>
+     * @return list<mixed>
      */
     public function decode(mixed $value): array
     {
         $items = [];
 
         foreach ($value as $item) {
-            $items[] = $this->itemType ? $this->itemType->decode($item) : $item;
+            $items[] = $this->itemType->decode($item);
         }
 
         return $items;
     }
 
-    /**
-     * @param list<ItemNativeType> $value
-     *
-     * @return BSONPackedArray<ItemBSONType>
-     */
+    /** @param list<mixed> $value */
     public function encode(mixed $value): BSONPackedArray
     {
-        if ($this->itemType) {
-            $value = array_map(
-                $this->itemType->encode(...),
-                $value,
-            );
-        }
+        $value = array_map(
+            $this->itemType->encode(...),
+            $value,
+        );
 
         return BSONPackedArray::fromPHP(array_values($value));
     }

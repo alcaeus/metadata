@@ -7,6 +7,8 @@ namespace Alcaeus\Metadata\Type;
 use MongoDB\Codec\DecodeIfSupported;
 use MongoDB\Codec\EncodeIfSupported;
 
+use function is_bool;
+
 /** @template-implements Type<mixed, bool> */
 final readonly class BoolType implements Type
 {
@@ -17,12 +19,12 @@ final readonly class BoolType implements Type
 
     public function canDecode(mixed $value): bool
     {
-        return true;
+        return is_bool($value);
     }
 
     public function canEncode(mixed $value): bool
     {
-        return true;
+        return is_bool($value);
     }
 
     public function decode(mixed $value): bool

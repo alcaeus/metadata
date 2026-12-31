@@ -15,6 +15,7 @@ use PHPUnit\Framework\TestCase;
 use stdClass;
 
 use function date_default_timezone_get;
+use function date_default_timezone_set;
 
 #[CoversClass(DateTime::class)]
 class DateTimeTest extends TestCase
@@ -67,7 +68,7 @@ class DateTimeTest extends TestCase
         $result = $type->decode($utcDateTime);
 
         self::assertInstanceOf(DateTimeImmutable::class, $result);
-        self::assertSame('2021-01-01 00:00:00', $result->format('Y-m-d H:i:s'));
+        self::assertSame('1609459200', $result->format('U'));
     }
 
     public function testEncodeWithDateTime(): void
@@ -78,7 +79,7 @@ class DateTimeTest extends TestCase
         $result = $type->decode($utcDateTime);
 
         self::assertInstanceOf(NativeDateTime::class, $result);
-        self::assertSame('2021-01-01 00:00:00', $result->format('Y-m-d H:i:s'));
+        self::assertSame('1609459200', $result->format('U'));
     }
 
     public function testEncodeWithDateTimeImmutable(): void
@@ -89,7 +90,7 @@ class DateTimeTest extends TestCase
         $result = $type->decode($utcDateTime);
 
         self::assertInstanceOf(DateTimeImmutable::class, $result);
-        self::assertSame('2021-01-01 00:00:00', $result->format('Y-m-d H:i:s'));
+        self::assertSame('1609459200', $result->format('U'));
     }
 
     public function testConstructorWithCustomDateTimeClass(): void
@@ -100,7 +101,7 @@ class DateTimeTest extends TestCase
         $result = $type->decode($utcDateTime);
 
         self::assertInstanceOf(CustomDateTime::class, $result);
-        self::assertSame('2021-01-01 00:00:00 [Custom]', $result->format('Y-m-d H:i:s'));
+        self::assertSame('1609459200 [Custom]', $result->format('U'));
     }
 
     public function testEncodeNativeDateTimeToUTCDateTime(): void
@@ -145,7 +146,7 @@ class DateTimeTest extends TestCase
 
         $result = $type->decode($utcDateTime);
 
-        self::assertSame('2021-01-01 00:00:00', $result->format('Y-m-d H:i:s'));
+        self::assertSame('1609459200', $result->format('U'));
         // Check milliseconds are preserved
         $milliseconds = (int) $result->format('v');
         self::assertSame(123, $milliseconds);
@@ -165,12 +166,16 @@ class DateTimeTest extends TestCase
 
     public function testDecodeUsesDefaultSystemTimezone(): void
     {
-        $type = new DateTime();
-        // Create UTCDateTime - it's always in UTC
-        $utcDateTime = new UTCDateTime(1609459200000);
+        $previousTimezone = date_default_timezone_get();
+        date_default_timezone_set('Indian/Mauritius');
 
-        $result = $type->decode($utcDateTime);
+        try {
+            $result = (new DateTime())->decode(new UTCDateTime(1609459200000));
+        } finally {
+            date_default_timezone_set($previousTimezone);
+        }
 
-        self::assertSame(date_default_timezone_get(), $result->getTimezone()->getName());
+        self::assertSame('Indian/Mauritius', $result->getTimezone()->getName());
+        self::assertSame('2021-01-01 04:00:00', $result->format('Y-m-d H:i:s'));
     }
 }

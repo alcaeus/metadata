@@ -7,22 +7,25 @@ namespace Alcaeus\Metadata\Type;
 use MongoDB\Codec\DecodeIfSupported;
 use MongoDB\Codec\EncodeIfSupported;
 
-/** @template-implements Type<mixed, float> */
+use function is_float;
+use function is_int;
+
+/** @template-implements Type<scalar|null, float> */
 final readonly class FloatType implements Type
 {
-    /** @use DecodeIfSupported<mixed, float> */
+    /** @use DecodeIfSupported<scalar|null, float> */
     use DecodeIfSupported;
-    /** @use EncodeIfSupported<mixed, float> */
+    /** @use EncodeIfSupported<scalar|null, float> */
     use EncodeIfSupported;
 
     public function canDecode(mixed $value): bool
     {
-        return true;
+        return is_float($value) || is_int($value);
     }
 
     public function canEncode(mixed $value): bool
     {
-        return true;
+        return is_float($value) || is_int($value);
     }
 
     public function decode(mixed $value): float

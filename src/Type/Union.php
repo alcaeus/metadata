@@ -11,6 +11,7 @@ use MongoDB\Exception\UnsupportedValueException;
 use function array_any;
 use function array_values;
 
+/** @template-implements Type<mixed, mixed> */
 final readonly class Union implements Type
 {
     /** @use DecodeIfSupported<mixed, mixed> */
@@ -18,9 +19,10 @@ final readonly class Union implements Type
     /** @use EncodeIfSupported<mixed, mixed> */
     use EncodeIfSupported;
 
-    /** @var list<Type> */
+    /** @var list<Type<*, *>> */
     public array $types;
 
+    /** @param Type<*, *> ...$types */
     public function __construct(Type ...$types)
     {
         $this->types = array_values($types);

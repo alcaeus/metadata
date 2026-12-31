@@ -9,8 +9,8 @@ use Alcaeus\Metadata\DocumentMetadataStore;
 use Alcaeus\Metadata\FieldMetadata;
 use Alcaeus\Metadata\Type\DateTime;
 use Alcaeus\Metadata\Type\Hash;
+use Alcaeus\Metadata\Type\Nullable;
 use Alcaeus\Metadata\Type\PackedArray;
-use Alcaeus\Metadata\Type\Raw;
 use Alcaeus\Metadata\Type\StringType;
 use Alcaeus\Metadata\Type\Union;
 use Alcaeus\Tests\Metadata\Attribute\Fixtures\TestDocument;
@@ -84,10 +84,8 @@ class FieldTest extends TestCase
         $metadata = $field->createMetadata($reflectionProperty, $this->store);
 
         self::assertInstanceOf(FieldMetadata::class, $metadata);
-        self::assertInstanceOf(Union::class, $metadata->type);
-        self::assertCount(2, $metadata->type->types);
-        self::assertInstanceOf(DateTime::class, $metadata->type->types[0]);
-        self::assertInstanceOf(Raw::class, $metadata->type->types[1]);
+        self::assertInstanceOf(Nullable::class, $metadata->type);
+        self::assertInstanceOf(DateTime::class, $metadata->type->type);
     }
 
     public function testTypeGuessingForUnionTypeFieldReturnsNull(): void

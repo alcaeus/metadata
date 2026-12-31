@@ -8,9 +8,12 @@ use Alcaeus\Metadata\DocumentMetadataStore;
 use Alcaeus\Metadata\Type\BoolType;
 use Alcaeus\Metadata\Type\DateTime;
 use Alcaeus\Metadata\Type\Document;
+use Alcaeus\Metadata\Type\Enum;
 use Alcaeus\Metadata\Type\FloatType;
 use Alcaeus\Metadata\Type\Hash;
 use Alcaeus\Metadata\Type\IntType;
+use Alcaeus\Metadata\Type\Nullable;
+use Alcaeus\Metadata\Type\ObjectId;
 use Alcaeus\Metadata\Type\ObjectType;
 use Alcaeus\Metadata\Type\PackedArray;
 use Alcaeus\Metadata\Type\Raw;
@@ -19,10 +22,14 @@ use Alcaeus\Metadata\Type\Type;
 use Alcaeus\Metadata\Type\TypeGuesser;
 use Alcaeus\Metadata\Type\Union;
 use Alcaeus\Tests\Metadata\Attribute\Fixtures\TestDocument;
+use Alcaeus\Tests\Metadata\Type\Fixtures\Suit;
 use Alcaeus\Tests\Metadata\Type\Fixtures\TestClass;
+use Alcaeus\Tests\Metadata\Type\Fixtures\UnitSuit;
 use DateTimeImmutable;
+use DateTimeInterface;
 use Generator;
 use InvalidArgumentException;
+use MongoDB\BSON\ObjectId as BSONObjectId;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -73,11 +80,15 @@ class TypeGuesserTest extends TestCase
             TypeInfo::object(TestClass::class),
         ];
 
-        // Nullable types are not supported yet
-//        yield 'Nullable string' => [
-//            new Raw(),
-//            TypeInfo::nullable(TypeInfo::string()),
-//        ];
+        yield 'Nullable string' => [
+            new Nullable(new StringType()),
+            TypeInfo::nullable(TypeInfo::string()),
+        ];
+
+        yield 'Nullable union' => [
+            new Nullable(new Union(new IntType(), new StringType())),
+            TypeInfo::nullable(TypeInfo::union(TypeInfo::int(), TypeInfo::string())),
+        ];
 
         yield 'List without value type specified' => [
             new PackedArray(new Raw()),
@@ -107,12 +118,38 @@ class TypeGuesserTest extends TestCase
             TypeInfo::union(TypeInfo::object(TestClass::class), TypeInfo::object(DateTimeImmutable::class)),
         ];
 
+        yield 'DateTimeInterface' => [
+            new DateTime(DateTimeImmutable::class),
+            TypeInfo::object(DateTimeInterface::class),
+        ];
+
+        yield 'Backed enum' => [
+            new Enum(Suit::class),
+            TypeInfo::enum(Suit::class),
+        ];
+
+        yield 'Enum takes precedence over its backing type' => [
+            new Union(new Enum(Suit::class), new StringType()),
+            TypeInfo::union(TypeInfo::string(), TypeInfo::enum(Suit::class)),
+        ];
+
+        yield 'ObjectId' => [
+            new ObjectId(),
+            TypeInfo::object(BSONObjectId::class),
+        ];
+
         $metadataStore = new DocumentMetadataStore();
 
         yield 'Mapped document' => [
             new Document($metadataStore->getMetadata(TestDocument::class)),
             TypeInfo::object(TestDocument::class),
         ];
+    }
+
+    public function testUnitEnumsAreNotSupported(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        TypeGuesser::guessType(TypeInfo::enum(UnitSuit::class), new DocumentMetadataStore());
     }
 
     public function testIntersectionTypesAreNotSupported(): void
