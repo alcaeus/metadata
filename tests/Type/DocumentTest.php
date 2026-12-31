@@ -15,6 +15,9 @@ use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use stdClass;
 
+use function serialize;
+use function unserialize;
+
 #[CoversClass(Document::class)]
 class DocumentTest extends TestCase
 {
@@ -183,5 +186,12 @@ class DocumentTest extends TestCase
         new ReflectionClass($decoded)->initializeLazyObject($decoded);
 
         self::assertEquals($original, $decoded);
+    }
+
+    public function testSerializingDecodedObjectKeepsData(): void
+    {
+        $object = $this->documentType->decode(BSONDocument::fromPHP(['_id' => 1, 'fullName' => 'Stored Name']));
+
+        self::assertSame('Stored Name', unserialize(serialize($object))->name);
     }
 }
