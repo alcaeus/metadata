@@ -44,29 +44,10 @@ final readonly class Document implements Type, DocumentCodec, HasDocumentMetadat
      */
     public function decode(mixed $value): object
     {
-        $object = $this->metadata->class->newLazyGhost(
-            function (object $object) use ($value): void {
-                /**
-                 * TODO: iterating over the metadata fields leads to loads of random accesses in the BSON document.
-                 * This could be optimised by iterating over the BSON document instead and looking up the field metadata
-                 * by field name. For this, DocumentMetadata should keep two arrays of fields, one indexed by field name
-                 * and one by property name.
-                 * Note that iterating over the BSON document leads to copying loads of data. This could be avoided by
-                 * having a more efficient BSON document in future that allows indexing the entire document before
-                 * working with it, returning just keys, etc.
-                 */
-                foreach ($this->metadata->fields as $field) {
-                    // The identifier is already initialised, no need to do it again
-                    if ($field === $this->metadata->identifier) {
-                        continue;
-                    }
-
-                    if (! $value->has($field->fieldName)) {
-                        continue;
-                    }
-
-                    $field->setEncodedValue($object, $value->get($field->fieldName));
-                }
+        $metadata = $this->metadata;
+        $object = $metadata->class->newLazyGhost(
+            static function (object $object) use ($metadata, $value): void {
+                self::hydrate($metadata, $object, $value);
             },
         );
 
@@ -84,5 +65,33 @@ final readonly class Document implements Type, DocumentCodec, HasDocumentMetadat
         }
 
         return BSONDocument::fromPHP($fields);
+    }
+
+    /**
+     * Sets all fields except the identifier, which lazy objects already have
+     *
+     * @param DocumentMetadata<T> $metadata
+     * @param T                   $object
+     *
+     * @template T of object
+     */
+    public static function hydrate(DocumentMetadata $metadata, object $object, BSONDocument $data): void
+    {
+        /**
+         * TODO: iterating over the metadata fields leads to loads of random accesses in the BSON document.
+         * This could be optimised by iterating over the BSON document instead and looking up the field metadata
+         * by field name. For this, DocumentMetadata should keep two arrays of fields, one indexed by field name
+         * and one by property name.
+         * Note that iterating over the BSON document leads to copying loads of data. This could be avoided by
+         * having a more efficient BSON document in future that allows indexing the entire document before
+         * working with it, returning just keys, etc.
+         */
+        foreach ($metadata->fields as $field) {
+            if ($field === $metadata->identifier || ! $data->has($field->fieldName)) {
+                continue;
+            }
+
+            $field->setEncodedValue($object, $data->get($field->fieldName));
+        }
     }
 }

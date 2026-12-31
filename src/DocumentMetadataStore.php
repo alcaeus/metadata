@@ -8,6 +8,8 @@ use Alcaeus\Graph\Graph;
 use Alcaeus\Metadata\Exception\Loader\UnmappedClass;
 use Alcaeus\Metadata\Loader\AttributeLoader;
 use Alcaeus\Metadata\Loader\Loader;
+use Alcaeus\Metadata\Reference\ReferenceResolver;
+use Alcaeus\Metadata\Reference\UnresolvableReferenceResolver;
 use Alcaeus\Metadata\Type\HasDocumentMetadata;
 use Alcaeus\Metadata\Type\Type;
 use Alcaeus\Metadata\Type\WrappingType;
@@ -18,8 +20,10 @@ final readonly class DocumentMetadataStore
     /** @var Graph<DocumentMetadata<object>, FieldMetadata<Type<*, *>>> $graph */
     private Graph $graph;
 
-    public function __construct(private Loader $loader = new AttributeLoader())
-    {
+    public function __construct(
+        private Loader $loader = new AttributeLoader(),
+        public ReferenceResolver $referenceResolver = new UnresolvableReferenceResolver(),
+    ) {
         $this->graph = new Graph();
     }
 
