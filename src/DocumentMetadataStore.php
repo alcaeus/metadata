@@ -10,6 +10,8 @@ use Alcaeus\Metadata\Loader\AttributeLoader;
 use Alcaeus\Metadata\Loader\Loader;
 use Alcaeus\Metadata\Type\HasDocumentMetadata;
 use Alcaeus\Metadata\Type\Type;
+use Alcaeus\Metadata\Type\WrappingType;
+use ReflectionClass;
 
 final readonly class DocumentMetadataStore
 {
@@ -63,27 +65,73 @@ final readonly class DocumentMetadataStore
     }
 
     /**
+     * The returned metadata is a lazy object: it is only loaded once something other than the class is accessed. This
+     * allows classes to link to themselves or to each other
+     *
      * @param class-string<T> $className
      *
      * @return DocumentMetadata<T>
+     *
+     * @throws UnmappedClass
      *
      * @template T of object
      */
     public function loadMetadata(string $className): DocumentMetadata
     {
-        $metadata = $this->loader->load($className, $this);
+        if (! $this->loader->isMapped($className)) {
+            throw new UnmappedClass($className);
+        }
+
+        $reflector = new ReflectionClass(DocumentMetadata::class);
+
+        /** @var DocumentMetadata<T> $metadata */
+        $metadata = $reflector->newLazyProxy(function () use ($className): DocumentMetadata {
+            $metadata = $this->loader->load($className, $this);
+            $this->connectLinkedClasses($metadata);
+
+            return $metadata;
+        });
+
+        // Setting the class up front means that reading the class name does not load the metadata
+        $reflector->getProperty('class')->setRawValueWithoutLazyInitialization($metadata, new ReflectionClass($className));
 
         $this->graph->addNode($className, $metadata);
 
-        foreach ($metadata->fields as $field) {
-            if (! $field->type instanceof HasDocumentMetadata) {
-                continue;
-            }
+        return $metadata;
+    }
 
-            $this->graph->connect($className, $field->type->metadata->className, $field);
+    /** @param DocumentMetadata<object> $metadata */
+    private function connectLinkedClasses(DocumentMetadata $metadata): void
+    {
+        foreach ($metadata->fields as $field) {
+            foreach ($this->getLinkedClasses($field->type) as $linkedClass) {
+                // Ensures the node exists for loaders that don't get linked metadata from this store
+                $this->getMetadata($linkedClass);
+                $this->graph->connect($metadata->className, $linkedClass, $field);
+            }
+        }
+    }
+
+    /**
+     * @param Type<*, *> $type
+     *
+     * @return iterable<class-string>
+     */
+    private function getLinkedClasses(Type $type): iterable
+    {
+        if ($type instanceof HasDocumentMetadata) {
+            yield $type->metadata->className;
         }
 
-        return $metadata;
+        if (! $type instanceof WrappingType) {
+            return;
+        }
+
+        foreach ($type->getWrappedTypes() as $wrappedType) {
+            foreach ($this->getLinkedClasses($wrappedType) as $linkedClass) {
+                yield $linkedClass;
+            }
+        }
     }
 
     /**

@@ -6,7 +6,9 @@ namespace Alcaeus\Tests\Metadata\Type;
 
 use Alcaeus\Metadata\DocumentMetadataStore;
 use Alcaeus\Metadata\Type\DateTime;
+use Alcaeus\Metadata\Type\IntType;
 use Alcaeus\Metadata\Type\ObjectType;
+use Alcaeus\Metadata\Type\StringType;
 use Alcaeus\Metadata\Type\TypeGuesser;
 use Alcaeus\Metadata\Type\Union;
 use DateTimeImmutable;
@@ -150,5 +152,12 @@ class UnionTest extends TestCase
             new ObjectType(),
             new DateTime(),
         );
+    }
+
+    public function testWrappedTypes(): void
+    {
+        $types = [new IntType(), new StringType()];
+
+        self::assertSame($types, (new Union(...$types))->getWrappedTypes());
     }
 }

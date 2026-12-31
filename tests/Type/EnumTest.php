@@ -41,4 +41,11 @@ class EnumTest extends TestCase
 
         new Enum(Suit::class)->decode('x');
     }
+
+    public function testEncodingNonEnumFails(): void
+    {
+        $this->expectExceptionObject(UnsupportedValueException::invalidEncodableValue('h'));
+
+        new Enum(Suit::class)->encode('h');
+    }
 }

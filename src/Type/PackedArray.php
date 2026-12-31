@@ -13,7 +13,7 @@ use function array_values;
 use function is_array;
 
 /** @template-implements Type<BSONPackedArray, array> */
-final readonly class PackedArray implements Type
+final readonly class PackedArray implements Type, WrappingType
 {
     /** @use DecodeIfSupported<BSONPackedArray, array> */
     use DecodeIfSupported;
@@ -23,6 +23,12 @@ final readonly class PackedArray implements Type
     /** @param Type<*, *> $itemType */
     public function __construct(private Type $itemType = new Raw())
     {
+    }
+
+    /** @return list<Type<*, *>> */
+    public function getWrappedTypes(): array
+    {
+        return [$this->itemType];
     }
 
     public function canDecode(mixed $value): bool

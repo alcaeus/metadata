@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Alcaeus\Tests\Metadata\Type;
 
 use Alcaeus\Metadata\Type\Hash;
+use Alcaeus\Metadata\Type\IntType;
 use Alcaeus\Metadata\Type\Type;
 use ArrayIterator;
 use MongoDB\BSON\Document as BSONDocument;
@@ -126,5 +127,12 @@ class HashTest extends TestCase
         $result = $type->encode($input);
 
         self::assertEquals(BSONDocument::fromPHP([]), $result);
+    }
+
+    public function testWrappedTypes(): void
+    {
+        $inner = new IntType();
+
+        self::assertSame([$inner], (new Hash($inner))->getWrappedTypes());
     }
 }

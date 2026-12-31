@@ -12,7 +12,7 @@ use function array_any;
 use function array_values;
 
 /** @template-implements Type<mixed, mixed> */
-final readonly class Union implements Type
+final readonly class Union implements Type, WrappingType
 {
     /** @use DecodeIfSupported<mixed, mixed> */
     use DecodeIfSupported;
@@ -26,6 +26,12 @@ final readonly class Union implements Type
     public function __construct(Type ...$types)
     {
         $this->types = array_values($types);
+    }
+
+    /** @return list<Type<*, *>> */
+    public function getWrappedTypes(): array
+    {
+        return $this->types;
     }
 
     public function canDecode(mixed $value): bool

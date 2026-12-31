@@ -163,4 +163,12 @@ class TypeGuesserTest extends TestCase
             new DocumentMetadataStore(),
         );
     }
+
+    public function testMissingClassIsRejected(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Class "MissingClass" does not exist.');
+
+        TypeGuesser::guessType(TypeInfo::object('MissingClass'), new DocumentMetadataStore());
+    }
 }

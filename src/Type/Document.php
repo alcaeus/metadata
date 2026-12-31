@@ -9,7 +9,6 @@ use MongoDB\BSON\Document as BSONDocument;
 use MongoDB\Codec\DecodeIfSupported;
 use MongoDB\Codec\DocumentCodec;
 use MongoDB\Codec\EncodeIfSupported;
-use ReflectionClass;
 
 /**
  * @template DocumentType of object
@@ -69,7 +68,6 @@ final readonly class Document implements Type, DocumentCodec, HasDocumentMetadat
                     $field->setEncodedValue($object, $value->get($field->fieldName));
                 }
             },
-            ReflectionClass::SKIP_INITIALIZATION_ON_SERIALIZE,
         );
 
         $this->metadata->identifier->setEncodedValue($object, $value->get($this->metadata->identifier->fieldName));
