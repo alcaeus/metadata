@@ -10,6 +10,11 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
+use function restore_error_handler;
+use function set_error_handler;
+
+use const E_WARNING;
+
 #[CoversClass(StringType::class)]
 class StringTypeTest extends TestCase
 {
@@ -21,7 +26,6 @@ class StringTypeTest extends TestCase
         yield 'bool true' => ['1', true];
         yield 'bool false' => ['', false];
         yield 'null' => ['', null];
-        yield 'array' => ['Array', [1, 2, 3]];
     }
 
     public static function provideSupportedValues(): Generator
@@ -57,5 +61,25 @@ class StringTypeTest extends TestCase
         $type = new StringType();
 
         self::assertSame($expected, $type->encode($value));
+    }
+
+    public function testCastingAnArrayTriggersAWarning(): void
+    {
+        $type = new StringType();
+        $warnings = [];
+        set_error_handler(static function (int $level, string $message) use (&$warnings): bool {
+            $warnings[] = $message;
+
+            return true;
+        }, E_WARNING);
+
+        try {
+            self::assertSame('Array', $type->decode([1, 2, 3]));
+            self::assertSame('Array', $type->encode([1, 2, 3]));
+        } finally {
+            restore_error_handler();
+        }
+
+        self::assertSame(['Array to string conversion', 'Array to string conversion'], $warnings);
     }
 }

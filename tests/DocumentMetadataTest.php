@@ -172,11 +172,11 @@ class DocumentMetadataTest extends TestCase
 
     public function testWithFieldsHavingTypes(): void
     {
-        $mockType = $this->createMock(Type::class);
+        $stubType = $this->createStub(Type::class);
 
         // Create field with a type
         $typedProperty = new ReflectionProperty(TestDocumentA::class, 'name');
-        $typedField = new FieldMetadata($typedProperty, 'fullName', $mockType);
+        $typedField = new FieldMetadata($typedProperty, 'fullName', $stubType);
 
         $fields = [
             'id' => $this->identifierField,
@@ -189,7 +189,7 @@ class DocumentMetadataTest extends TestCase
             $fields,
         );
 
-        self::assertSame($mockType, $documentMetadata->fields['name']->type);
+        self::assertSame($stubType, $documentMetadata->fields['name']->type);
         self::assertInstanceOf(Raw::class, $documentMetadata->fields['id']->type);
     }
 
