@@ -13,6 +13,7 @@ use Symfony\Component\TypeInfo\TypeIdentifier;
 
 use function array_map;
 use function sprintf;
+use function usort;
 
 final class TypeGuesser
 {
@@ -71,11 +72,14 @@ final class TypeGuesser
 
     private static function createUnionType(DocumentMetadataStore $store, TypeInfo\UnionType $type): Union
     {
-        return new Union(
-            ...array_map(
-                static fn (TypeInfo $innerType) => static::guessType($innerType, $store),
-                $type->getTypes(),
-            ),
+        $types = array_map(
+            static fn (TypeInfo $innerType) => static::guessType($innerType, $store),
+            $type->getTypes(),
         );
+
+        // Union uses the first type that supports a value, and FloatType also supports integers
+        usort($types, static fn (Type $a, Type $b) => $a instanceof FloatType <=> $b instanceof FloatType);
+
+        return new Union(...$types);
     }
 }

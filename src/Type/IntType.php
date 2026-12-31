@@ -7,6 +7,8 @@ namespace Alcaeus\Metadata\Type;
 use MongoDB\Codec\DecodeIfSupported;
 use MongoDB\Codec\EncodeIfSupported;
 
+use function is_int;
+
 /** @template-implements Type<mixed, int> */
 final readonly class IntType implements Type
 {
@@ -17,12 +19,12 @@ final readonly class IntType implements Type
 
     public function canDecode(mixed $value): bool
     {
-        return true;
+        return is_int($value);
     }
 
     public function canEncode(mixed $value): bool
     {
-        return true;
+        return is_int($value);
     }
 
     public function decode(mixed $value): int

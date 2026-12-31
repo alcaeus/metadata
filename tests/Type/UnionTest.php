@@ -4,15 +4,20 @@ declare(strict_types=1);
 
 namespace Alcaeus\Tests\Metadata\Type;
 
+use Alcaeus\Metadata\DocumentMetadataStore;
 use Alcaeus\Metadata\Type\DateTime;
 use Alcaeus\Metadata\Type\ObjectType;
+use Alcaeus\Metadata\Type\TypeGuesser;
 use Alcaeus\Metadata\Type\Union;
 use DateTimeImmutable;
+use Generator;
 use MongoDB\BSON\Document as BSONDocument;
 use MongoDB\BSON\UTCDateTime;
 use MongoDB\Exception\UnsupportedValueException;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\TypeInfo\Type as TypeInfo;
 
 #[CoversClass(Union::class)]
 class UnionTest extends TestCase
@@ -108,6 +113,34 @@ class UnionTest extends TestCase
         $this->expectExceptionObject(UnsupportedValueException::invalidEncodableValue('just a string'));
 
         $type->encode('just a string');
+    }
+
+    #[DataProvider('provideScalarUnionValues')]
+    public function testGuessedScalarUnionKeepsTheTypeOfTheValue(TypeInfo $typeInfo, mixed $value): void
+    {
+        $type = TypeGuesser::guessType($typeInfo, new DocumentMetadataStore());
+
+        self::assertSame($value, $type->encode($value));
+        self::assertSame($value, $type->decode($value));
+    }
+
+    public static function provideScalarUnionValues(): Generator
+    {
+        $intOrString = TypeInfo::union(TypeInfo::int(), TypeInfo::string());
+
+        yield 'string in int|string' => [$intOrString, 'abc'];
+        yield 'numeric string in int|string' => [$intOrString, '1'];
+        yield 'int in int|string' => [$intOrString, 1];
+
+        $intOrFloat = TypeInfo::union(TypeInfo::int(), TypeInfo::float());
+
+        yield 'int in int|float' => [$intOrFloat, 1];
+        yield 'float in int|float' => [$intOrFloat, 1.5];
+
+        $boolOrString = TypeInfo::union(TypeInfo::bool(), TypeInfo::string());
+
+        yield 'string in bool|string' => [$boolOrString, 'no'];
+        yield 'bool in bool|string' => [$boolOrString, false];
     }
 
     /** Creates a union type that accepts an object or a UTC Date Time */

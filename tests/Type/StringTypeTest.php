@@ -24,20 +24,23 @@ class StringTypeTest extends TestCase
         yield 'array' => ['Array', [1, 2, 3]];
     }
 
-    #[DataProvider('provideValues')]
-    public function testCanDecodeReturnsTrueForEverythingWeCanThinkOf(mixed $expected, mixed $value): void
+    public static function provideSupportedValues(): Generator
     {
-        $type = new StringType();
-
-        self::assertTrue($type->canDecode($value));
+        yield 'accepted 0' => [true, ''];
+        yield 'accepted 1' => [true, 'test'];
+        yield 'rejected 0' => [false, 123];
+        yield 'rejected 1' => [false, true];
+        yield 'rejected 2' => [false, null];
+        yield 'rejected 3' => [false, []];
     }
 
-    #[DataProvider('provideValues')]
-    public function testCanEncodeReturnsTrueForEverythingWeCanThinkOf(mixed $expected, mixed $value): void
+    #[DataProvider('provideSupportedValues')]
+    public function testCanDecodeAndCanEncodeOnlyAcceptNativeValues(bool $expected, mixed $value): void
     {
         $type = new StringType();
 
-        self::assertTrue($type->canEncode($value));
+        self::assertSame($expected, $type->canDecode($value));
+        self::assertSame($expected, $type->canEncode($value));
     }
 
     #[DataProvider('provideValues')]

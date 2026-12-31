@@ -24,20 +24,23 @@ class FloatTypeTest extends TestCase
         yield 'array' => [1.0, [1, 2, 3]];
     }
 
-    #[DataProvider('provideValues')]
-    public function testCanDecodeReturnsTrueForEverythingWeCanThinkOf(mixed $expected, mixed $value): void
+    public static function provideSupportedValues(): Generator
     {
-        $type = new FloatType();
-
-        self::assertTrue($type->canDecode($value));
+        yield 'accepted 0' => [true, 1.5];
+        yield 'accepted 1' => [true, 1];
+        yield 'rejected 0' => [false, '1.5'];
+        yield 'rejected 1' => [false, true];
+        yield 'rejected 2' => [false, null];
+        yield 'rejected 3' => [false, []];
     }
 
-    #[DataProvider('provideValues')]
-    public function testCanEncodeReturnsTrueForEverythingWeCanThinkOf(mixed $expected, mixed $value): void
+    #[DataProvider('provideSupportedValues')]
+    public function testCanDecodeAndCanEncodeOnlyAcceptNativeValues(bool $expected, mixed $value): void
     {
         $type = new FloatType();
 
-        self::assertTrue($type->canEncode($value));
+        self::assertSame($expected, $type->canDecode($value));
+        self::assertSame($expected, $type->canEncode($value));
     }
 
     #[DataProvider('provideValues')]
