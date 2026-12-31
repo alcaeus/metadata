@@ -26,6 +26,7 @@ use Alcaeus\Tests\Metadata\Type\Fixtures\Suit;
 use Alcaeus\Tests\Metadata\Type\Fixtures\TestClass;
 use Alcaeus\Tests\Metadata\Type\Fixtures\UnitSuit;
 use DateTimeImmutable;
+use DateTimeInterface;
 use Generator;
 use InvalidArgumentException;
 use MongoDB\BSON\ObjectId as BSONObjectId;
@@ -115,6 +116,11 @@ class TypeGuesserTest extends TestCase
                 new DateTime(),
             ),
             TypeInfo::union(TypeInfo::object(TestClass::class), TypeInfo::object(DateTimeImmutable::class)),
+        ];
+
+        yield 'DateTimeInterface' => [
+            new DateTime(DateTimeImmutable::class),
+            TypeInfo::object(DateTimeInterface::class),
         ];
 
         yield 'Backed enum' => [

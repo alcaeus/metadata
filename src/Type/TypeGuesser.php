@@ -8,6 +8,7 @@ use Alcaeus\Metadata\DocumentMetadataStore;
 use BackedEnum;
 use DateTime as NativeDateTime;
 use DateTimeImmutable;
+use DateTimeInterface;
 use InvalidArgumentException;
 use MongoDB\BSON\ObjectId as BSONObjectId;
 use Symfony\Component\TypeInfo\Type as TypeInfo;
@@ -62,6 +63,11 @@ final class TypeGuesser
 
     private static function createObjectType(TypeInfo\ObjectType $type, DocumentMetadataStore $store): Type
     {
+        // An interface can't be instantiated, so decode to the immutable implementation
+        if ($type->getClassName() === DateTimeInterface::class) {
+            return new DateTime(DateTimeImmutable::class);
+        }
+
         if ($type->isIdentifiedBy(DateTimeImmutable::class) || $type->isIdentifiedBy(NativeDateTime::class)) {
             return new DateTime($type->getClassName());
         }
