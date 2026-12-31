@@ -14,6 +14,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(AttributeLoader::class)]
+#[CoversClass(UnmappedClass::class)]
 class AttributeLoaderTest extends TestCase
 {
     private AttributeLoader $loader;
@@ -54,5 +55,11 @@ class AttributeLoaderTest extends TestCase
         self::assertInstanceOf(FieldMetadata::class, $metadata->fields['notes']);
         self::assertSame('notes', $metadata->fields['notes']->propertyName);
         self::assertSame('notes', $metadata->fields['notes']->fieldName);
+    }
+
+    public function testIsMapped(): void
+    {
+        self::assertTrue($this->loader->isMapped(TestDocumentA::class));
+        self::assertFalse($this->loader->isMapped(self::class));
     }
 }

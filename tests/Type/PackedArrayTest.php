@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Alcaeus\Tests\Metadata\Type;
 
+use Alcaeus\Metadata\Type\IntType;
 use Alcaeus\Metadata\Type\PackedArray;
 use Alcaeus\Metadata\Type\Type;
 use ArrayIterator;
@@ -139,5 +140,12 @@ class PackedArrayTest extends TestCase
             BSONPackedArray::fromPHP(['value1', 'value2']),
             $result,
         );
+    }
+
+    public function testWrappedTypes(): void
+    {
+        $inner = new IntType();
+
+        self::assertSame([$inner], (new PackedArray($inner))->getWrappedTypes());
     }
 }

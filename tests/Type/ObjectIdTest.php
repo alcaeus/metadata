@@ -34,4 +34,11 @@ class ObjectIdTest extends TestCase
         $this->expectExceptionObject(UnsupportedValueException::invalidDecodableValue('507f1f77bcf86cd799439011'));
         $type->decode('507f1f77bcf86cd799439011');
     }
+
+    public function testEncodingStringFails(): void
+    {
+        $this->expectExceptionObject(UnsupportedValueException::invalidEncodableValue('507f1f77bcf86cd799439011'));
+
+        new ObjectId()->encode('507f1f77bcf86cd799439011');
+    }
 }
