@@ -11,6 +11,7 @@ use Alcaeus\Metadata\Type\Document;
 use Alcaeus\Metadata\Type\FloatType;
 use Alcaeus\Metadata\Type\Hash;
 use Alcaeus\Metadata\Type\IntType;
+use Alcaeus\Metadata\Type\Nullable;
 use Alcaeus\Metadata\Type\ObjectType;
 use Alcaeus\Metadata\Type\PackedArray;
 use Alcaeus\Metadata\Type\Raw;
@@ -73,11 +74,15 @@ class TypeGuesserTest extends TestCase
             TypeInfo::object(TestClass::class),
         ];
 
-        // Nullable types are not supported yet
-//        yield 'Nullable string' => [
-//            new Raw(),
-//            TypeInfo::nullable(TypeInfo::string()),
-//        ];
+        yield 'Nullable string' => [
+            new Nullable(new StringType()),
+            TypeInfo::nullable(TypeInfo::string()),
+        ];
+
+        yield 'Nullable union' => [
+            new Nullable(new Union(new IntType(), new StringType())),
+            TypeInfo::nullable(TypeInfo::union(TypeInfo::int(), TypeInfo::string())),
+        ];
 
         yield 'List without value type specified' => [
             new PackedArray(new Raw()),

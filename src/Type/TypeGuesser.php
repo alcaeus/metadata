@@ -19,6 +19,8 @@ final class TypeGuesser
     public static function guessType(TypeInfo $type, DocumentMetadataStore $store): Type
     {
         return match (true) {
+            // NullableType extends UnionType, so it has to be matched first
+            $type instanceof TypeInfo\NullableType => new Nullable(static::guessType($type->getWrappedType(), $store)),
             $type instanceof TypeInfo\UnionType => static::createUnionType($store, $type),
             $type instanceof TypeInfo\IntersectionType =>
                 throw new InvalidArgumentException('Intersection types are not supported'),
