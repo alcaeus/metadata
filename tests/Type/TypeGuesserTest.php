@@ -8,6 +8,7 @@ use Alcaeus\Metadata\DocumentMetadataStore;
 use Alcaeus\Metadata\Type\BoolType;
 use Alcaeus\Metadata\Type\DateTime;
 use Alcaeus\Metadata\Type\Document;
+use Alcaeus\Metadata\Type\Enum;
 use Alcaeus\Metadata\Type\FloatType;
 use Alcaeus\Metadata\Type\Hash;
 use Alcaeus\Metadata\Type\IntType;
@@ -21,7 +22,9 @@ use Alcaeus\Metadata\Type\Type;
 use Alcaeus\Metadata\Type\TypeGuesser;
 use Alcaeus\Metadata\Type\Union;
 use Alcaeus\Tests\Metadata\Attribute\Fixtures\TestDocument;
+use Alcaeus\Tests\Metadata\Type\Fixtures\Suit;
 use Alcaeus\Tests\Metadata\Type\Fixtures\TestClass;
+use Alcaeus\Tests\Metadata\Type\Fixtures\UnitSuit;
 use DateTimeImmutable;
 use Generator;
 use InvalidArgumentException;
@@ -114,6 +117,16 @@ class TypeGuesserTest extends TestCase
             TypeInfo::union(TypeInfo::object(TestClass::class), TypeInfo::object(DateTimeImmutable::class)),
         ];
 
+        yield 'Backed enum' => [
+            new Enum(Suit::class),
+            TypeInfo::enum(Suit::class),
+        ];
+
+        yield 'Enum takes precedence over its backing type' => [
+            new Union(new Enum(Suit::class), new StringType()),
+            TypeInfo::union(TypeInfo::string(), TypeInfo::enum(Suit::class)),
+        ];
+
         yield 'ObjectId' => [
             new ObjectId(),
             TypeInfo::object(BSONObjectId::class),
@@ -125,6 +138,12 @@ class TypeGuesserTest extends TestCase
             new Document($metadataStore->getMetadata(TestDocument::class)),
             TypeInfo::object(TestDocument::class),
         ];
+    }
+
+    public function testUnitEnumsAreNotSupported(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        TypeGuesser::guessType(TypeInfo::enum(UnitSuit::class), new DocumentMetadataStore());
     }
 
     public function testIntersectionTypesAreNotSupported(): void

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Alcaeus\Metadata\Type;
 
 use Alcaeus\Metadata\DocumentMetadataStore;
+use BackedEnum;
 use DateTime as NativeDateTime;
 use DateTimeImmutable;
 use InvalidArgumentException;
@@ -13,6 +14,8 @@ use Symfony\Component\TypeInfo\Type as TypeInfo;
 use Symfony\Component\TypeInfo\TypeIdentifier;
 
 use function array_map;
+use function enum_exists;
+use function is_subclass_of;
 use function sprintf;
 use function usort;
 
@@ -67,6 +70,14 @@ final class TypeGuesser
             return new ObjectId();
         }
 
+        if (enum_exists($type->getClassName())) {
+            if (! is_subclass_of($type->getClassName(), BackedEnum::class)) {
+                throw new InvalidArgumentException(sprintf('Enum "%s" is not supported as it is not backed.', $type->getClassName()));
+            }
+
+            return new Enum($type->getClassName());
+        }
+
         $documentMetadata = $store->tryGetMetadata($type->getClassName());
         if ($documentMetadata !== null) {
             return new Document($documentMetadata);
@@ -82,8 +93,14 @@ final class TypeGuesser
             $type->getTypes(),
         );
 
-        // Union uses the first type that supports a value, and FloatType also supports integers
-        usort($types, static fn (Type $a, Type $b) => $a instanceof FloatType <=> $b instanceof FloatType);
+        // Union uses the first type that supports a value: an enum is more specific than its backing type, and
+        // FloatType also supports integers
+        $priority = static fn (Type $type) => match (true) {
+            $type instanceof Enum => 0,
+            $type instanceof FloatType => 2,
+            default => 1,
+        };
+        usort($types, static fn (Type $a, Type $b) => $priority($a) <=> $priority($b));
 
         return new Union(...$types);
     }
