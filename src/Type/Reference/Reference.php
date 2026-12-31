@@ -7,7 +7,7 @@ namespace Alcaeus\Metadata\Type\Reference;
 use Alcaeus\Metadata\CollectionMetadata;
 use Alcaeus\Metadata\DocumentMetadata;
 use Alcaeus\Metadata\Exception\Reference\MissingIdentifier;
-use Alcaeus\Metadata\Reference\ReferenceRegistry;
+use Alcaeus\Metadata\Reference\ReferenceResolver;
 use Alcaeus\Metadata\Type\HasDocumentMetadata;
 use Alcaeus\Metadata\Type\Type;
 use MongoDB\Codec\DecodeIfSupported;
@@ -32,7 +32,7 @@ abstract class Reference implements Type, HasDocumentMetadata
     /** @param CollectionMetadata<DocumentType> $collection */
     public function __construct(
         public readonly CollectionMetadata $collection,
-        private readonly ReferenceRegistry $references,
+        private readonly ReferenceResolver $resolver,
     ) {
         $this->metadata = $collection->documentMetadata;
     }
@@ -49,7 +49,7 @@ abstract class Reference implements Type, HasDocumentMetadata
      */
     protected function getReference(mixed $identifier): object
     {
-        return $this->references->getReference($this->collection, $identifier);
+        return $this->resolver->getReference($this->collection, $identifier);
     }
 
     /** Returns the identifier of the object as stored in the database, without loading the object */

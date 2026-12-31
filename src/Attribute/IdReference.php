@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Alcaeus\Metadata\Attribute;
 
 use Alcaeus\Metadata\CollectionMetadata;
-use Alcaeus\Metadata\Reference\ReferenceRegistry;
+use Alcaeus\Metadata\Reference\ReferenceResolver;
 use Alcaeus\Metadata\Type\Reference\Id as IdType;
 use Attribute;
 
@@ -18,8 +18,8 @@ final class IdReference extends Reference
      *
      * @return IdType<object>
      */
-    protected function createReferenceType(CollectionMetadata $collection, ReferenceRegistry $references): IdType
+    protected function createReferenceType(CollectionMetadata $collection, ReferenceResolver $resolver): IdType
     {
-        return new IdType($collection, $references);
+        return new IdType($collection, $resolver);
     }
 }

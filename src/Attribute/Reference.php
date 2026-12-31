@@ -7,7 +7,7 @@ namespace Alcaeus\Metadata\Attribute;
 use Alcaeus\Metadata\CollectionMetadata;
 use Alcaeus\Metadata\DocumentMetadataStore;
 use Alcaeus\Metadata\FieldMetadata;
-use Alcaeus\Metadata\Reference\ReferenceRegistry;
+use Alcaeus\Metadata\Reference\ReferenceResolver;
 use Alcaeus\Metadata\Type\Hash;
 use Alcaeus\Metadata\Type\Nullable;
 use Alcaeus\Metadata\Type\PackedArray;
@@ -34,7 +34,7 @@ abstract class Reference extends Field
      *
      * @return ReferenceType<*, object>
      */
-    abstract protected function createReferenceType(CollectionMetadata $collection, ReferenceRegistry $references): ReferenceType;
+    abstract protected function createReferenceType(CollectionMetadata $collection, ReferenceResolver $resolver): ReferenceType;
 
     /** @return FieldMetadata<Type<*, *>> */
     public function createMetadata(ReflectionProperty $reflectionProperty, DocumentMetadataStore $store): FieldMetadata
@@ -69,7 +69,7 @@ abstract class Reference extends Field
             $className = $type->getClassName();
             $metadata = $store->tryGetMetadata($className);
             if ($metadata !== null) {
-                return $this->createReferenceType(new CollectionMetadata($this->collection, $metadata), $store->references);
+                return $this->createReferenceType(new CollectionMetadata($this->collection, $metadata), $store->referenceResolver);
             }
         }
 

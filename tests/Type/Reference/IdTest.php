@@ -7,7 +7,7 @@ namespace Alcaeus\Metadata\Tests\Type\Reference;
 use Alcaeus\Metadata\CollectionMetadata;
 use Alcaeus\Metadata\DocumentMetadataStore;
 use Alcaeus\Metadata\Exception\Reference\MissingIdentifier;
-use Alcaeus\Metadata\Reference\ReferenceRegistry;
+use Alcaeus\Metadata\Reference\UnresolvableReferenceResolver;
 use Alcaeus\Metadata\Type\Reference\Id;
 use Alcaeus\Metadata\Type\Reference\Reference;
 use Alcaeus\Tests\Metadata\Fixtures\Author;
@@ -77,6 +77,6 @@ class IdTest extends TestCase
     {
         $metadata = (new DocumentMetadataStore())->getMetadata($className);
 
-        return new Id(new CollectionMetadata('authors', $metadata), new ReferenceRegistry());
+        return new Id(new CollectionMetadata('authors', $metadata), new UnresolvableReferenceResolver());
     }
 }
