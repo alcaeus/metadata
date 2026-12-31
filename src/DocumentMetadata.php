@@ -19,8 +19,8 @@ final class DocumentMetadata implements Metadata
 
     /**
      * @param ReflectionClass<T> $class
-     * @param FieldMetadata<Type<mixed, mixed>> $identifier
-     * @param array<string, FieldMetadata<Type<mixed, mixed>>> ...$fields
+     * @param FieldMetadata<Type<*, *>> $identifier
+     * @param array<string, FieldMetadata<Type<*, *>>> ...$fields
      */
     public function __construct(
         public readonly ReflectionClass $class,

@@ -11,11 +11,7 @@ use MongoDB\Codec\EncodeIfSupported;
 use function array_map;
 use function is_array;
 
-/**
- * @template ItemBSONType
- * @template ItemNativeType
- * @template-implements Type<BSONDocument, array>
- */
+/** @template-implements Type<BSONDocument, array> */
 final readonly class Hash implements Type
 {
     /** @use DecodeIfSupported<BSONDocument, array> */
@@ -23,8 +19,8 @@ final readonly class Hash implements Type
     /** @use EncodeIfSupported<BSONDocument, array> */
     use EncodeIfSupported;
 
-    /** @param Type<ItemBSONType, ItemNativeType>|null $itemType */
-    public function __construct(private ?Type $itemType = null)
+    /** @param Type<*, *> $itemType */
+    public function __construct(private Type $itemType = new Raw())
     {
     }
 
@@ -39,34 +35,28 @@ final readonly class Hash implements Type
     }
 
     /**
-     * @param BSONDocument<ItemBSONType> $value
+     * @param BSONDocument $value
      *
-     * @return list<ItemNativeType>
+     * @return array<mixed>
      */
     public function decode(mixed $value): array
     {
         $items = [];
 
         foreach ($value as $key => $item) {
-            $items[$key] = $this->itemType ? $this->itemType->decode($item) : $item;
+            $items[$key] = $this->itemType->decode($item);
         }
 
         return $items;
     }
 
-    /**
-     * @param list<ItemNativeType> $value
-     *
-     * @return BSONDocument<ItemBSONType>
-     */
+    /** @param array<mixed> $value */
     public function encode(mixed $value): BSONDocument
     {
-        if ($this->itemType) {
-            $value = array_map(
-                $this->itemType->encode(...),
-                $value,
-            );
-        }
+        $value = array_map(
+            $this->itemType->encode(...),
+            $value,
+        );
 
         return BSONDocument::fromPHP($value);
     }

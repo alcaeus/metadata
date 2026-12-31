@@ -9,12 +9,12 @@ use MongoDB\Codec\EncodeIfSupported;
 
 use function is_int;
 
-/** @template-implements Type<mixed, int> */
+/** @template-implements Type<scalar|null, int> */
 final readonly class IntType implements Type
 {
-    /** @use DecodeIfSupported<mixed, int> */
+    /** @use DecodeIfSupported<scalar|null, int> */
     use DecodeIfSupported;
-    /** @use EncodeIfSupported<mixed, int> */
+    /** @use EncodeIfSupported<scalar|null, int> */
     use EncodeIfSupported;
 
     public function canDecode(mixed $value): bool

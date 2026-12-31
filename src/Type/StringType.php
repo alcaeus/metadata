@@ -6,15 +6,16 @@ namespace Alcaeus\Metadata\Type;
 
 use MongoDB\Codec\DecodeIfSupported;
 use MongoDB\Codec\EncodeIfSupported;
+use Stringable;
 
 use function is_string;
 
-/** @template-implements Type<mixed, string> */
+/** @template-implements Type<scalar|Stringable|null, string> */
 final readonly class StringType implements Type
 {
-    /** @use DecodeIfSupported<mixed, string> */
+    /** @use DecodeIfSupported<scalar|Stringable|null, string> */
     use DecodeIfSupported;
-    /** @use EncodeIfSupported<mixed, string> */
+    /** @use EncodeIfSupported<scalar|Stringable|null, string> */
     use EncodeIfSupported;
 
     public function canDecode(mixed $value): bool

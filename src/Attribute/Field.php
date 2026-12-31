@@ -12,20 +12,19 @@ use Attribute;
 use ReflectionProperty;
 use Symfony\Component\TypeInfo\TypeResolver\TypeResolver;
 
-/** @template T of Type */
 #[Attribute(Attribute::TARGET_PROPERTY)]
 class Field
 {
     private static TypeResolver $typeResolver;
 
-    /** @param T|null $type */
+    /** @param Type<*, *>|null $type */
     public function __construct(
         public readonly ?string $fieldName = null,
         public readonly ?Type $type = null,
     ) {
     }
 
-    /** @return FieldMetadata<T> */
+    /** @return FieldMetadata<Type<*, *>> */
     public function createMetadata(ReflectionProperty $reflectionProperty, DocumentMetadataStore $store): FieldMetadata
     {
         return new FieldMetadata(
@@ -35,7 +34,7 @@ class Field
         );
     }
 
-    /** @return T */
+    /** @return Type<*, *> */
     protected function guessType(ReflectionProperty $reflectionProperty, DocumentMetadataStore $store): Type
     {
         return TypeGuesser::guessType(
@@ -46,6 +45,6 @@ class Field
 
     protected function getTypeResolver(): TypeResolver
     {
-        return static::$typeResolver ??= TypeResolver::create();
+        return self::$typeResolver ??= TypeResolver::create();
     }
 }

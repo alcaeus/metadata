@@ -10,12 +10,12 @@ use MongoDB\Codec\EncodeIfSupported;
 use function is_float;
 use function is_int;
 
-/** @template-implements Type<mixed, float> */
+/** @template-implements Type<scalar|null, float> */
 final readonly class FloatType implements Type
 {
-    /** @use DecodeIfSupported<mixed, float> */
+    /** @use DecodeIfSupported<scalar|null, float> */
     use DecodeIfSupported;
-    /** @use EncodeIfSupported<mixed, float> */
+    /** @use EncodeIfSupported<scalar|null, float> */
     use EncodeIfSupported;
 
     public function canDecode(mixed $value): bool

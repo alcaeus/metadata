@@ -10,18 +10,16 @@ use MongoDB\Codec\EncodeIfSupported;
 /**
  * Keeps null as null and delegates every other value to the wrapped type
  *
- * @template BSONType
- * @template NativeType
- * @template-implements Type<BSONType|null, NativeType|null>
+ * @template-implements Type<mixed, mixed>
  */
 final readonly class Nullable implements Type
 {
-    /** @use DecodeIfSupported<BSONType|null, NativeType|null> */
+    /** @use DecodeIfSupported<mixed, mixed> */
     use DecodeIfSupported;
-    /** @use EncodeIfSupported<BSONType|null, NativeType|null> */
+    /** @use EncodeIfSupported<mixed, mixed> */
     use EncodeIfSupported;
 
-    /** @param Type<BSONType, NativeType> $type */
+    /** @param Type<*, *> $type */
     public function __construct(public Type $type)
     {
     }

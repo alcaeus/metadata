@@ -15,13 +15,17 @@ use Symfony\Component\TypeInfo\Type as TypeInfo;
 use Symfony\Component\TypeInfo\TypeIdentifier;
 
 use function array_map;
+use function class_exists;
 use function enum_exists;
+use function interface_exists;
+use function is_a;
 use function is_subclass_of;
 use function sprintf;
 use function usort;
 
 final class TypeGuesser
 {
+    /** @return Type<*, *> */
     public static function guessType(TypeInfo $type, DocumentMetadataStore $store): Type
     {
         return match (true) {
@@ -37,6 +41,11 @@ final class TypeGuesser
         };
     }
 
+    /**
+     * @param TypeInfo\BuiltinType<TypeIdentifier> $type
+     *
+     * @return Type<*, *>
+     */
     private static function createBuiltinType(TypeInfo\BuiltinType $type, DocumentMetadataStore $store): Type
     {
         return match ($type->getTypeIdentifier()) {
@@ -52,6 +61,11 @@ final class TypeGuesser
         };
     }
 
+    /**
+     * @param TypeInfo\CollectionType<*> $type
+     *
+     * @return Type<*, *>
+     */
     private static function createCollectionType(TypeInfo\CollectionType $type, DocumentMetadataStore $store): Type
     {
         $nestedType = static::guessType($type->getCollectionValueType(), $store);
@@ -61,37 +75,48 @@ final class TypeGuesser
             : new Hash($nestedType);
     }
 
+    /**
+     * @param TypeInfo\ObjectType<class-string> $type
+     *
+     * @return Type<*, *>
+     */
     private static function createObjectType(TypeInfo\ObjectType $type, DocumentMetadataStore $store): Type
     {
+        $className = $type->getClassName();
+        if (! class_exists($className) && ! interface_exists($className)) {
+            throw new InvalidArgumentException(sprintf('Class "%s" does not exist.', $className));
+        }
+
         // An interface can't be instantiated, so decode to the immutable implementation
-        if ($type->getClassName() === DateTimeInterface::class) {
+        if ($className === DateTimeInterface::class) {
             return new DateTime(DateTimeImmutable::class);
         }
 
-        if ($type->isIdentifiedBy(DateTimeImmutable::class) || $type->isIdentifiedBy(NativeDateTime::class)) {
-            return new DateTime($type->getClassName());
+        if (is_a($className, DateTimeImmutable::class, true) || is_a($className, NativeDateTime::class, true)) {
+            return new DateTime($className);
         }
 
-        if ($type->isIdentifiedBy(BSONObjectId::class)) {
+        if (is_a($className, BSONObjectId::class, true)) {
             return new ObjectId();
         }
 
-        if (enum_exists($type->getClassName())) {
-            if (! is_subclass_of($type->getClassName(), BackedEnum::class)) {
-                throw new InvalidArgumentException(sprintf('Enum "%s" is not supported as it is not backed.', $type->getClassName()));
+        if (enum_exists($className)) {
+            if (! is_subclass_of($className, BackedEnum::class)) {
+                throw new InvalidArgumentException(sprintf('Enum "%s" is not supported as it is not backed.', $className));
             }
 
-            return new Enum($type->getClassName());
+            return new Enum($className);
         }
 
-        $documentMetadata = $store->tryGetMetadata($type->getClassName());
+        $documentMetadata = $store->tryGetMetadata($className);
         if ($documentMetadata !== null) {
             return new Document($documentMetadata);
         }
 
-        return new ObjectType($type->getClassName());
+        return new ObjectType($className);
     }
 
+    /** @param TypeInfo\UnionType<TypeInfo> $type */
     private static function createUnionType(DocumentMetadataStore $store, TypeInfo\UnionType $type): Union
     {
         $types = array_map(
