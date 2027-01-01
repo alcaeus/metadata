@@ -5,7 +5,8 @@ Guidance for agents working on `alcaeus/metadata`, an experimental library for M
 
 ## Commands
 
-Requires PHP 8.4 or higher. Development also needs `ext-mongodb`. CI runs the tests on 8.4, 8.5 and 8.6.
+Requires PHP 8.4 or higher. Development also needs `ext-mongodb`. CI runs the tests on 8.4, 8.5 and 8.6, and on 8.4 with the lowest
+dependencies.
 
 ```bash
 composer install

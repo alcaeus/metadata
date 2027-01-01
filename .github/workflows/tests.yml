@@ -43,3 +43,23 @@ jobs:
         disable_search: true
         flags: php-${{ matrix.php-version }}
         use_oidc: true
+
+  # Not part of the matrix above, which would change the names of the checks that "main" requires
+  tests-lowest:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v7
+
+    - name: Setup PHP and Dependencies
+      uses: ./.github/actions/setup
+      with:
+        php-version: '8.4'
+        dependency-versions: lowest
+
+    - name: Run test suite
+      run: vendor/bin/phpunit

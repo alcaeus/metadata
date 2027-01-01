@@ -10,6 +10,10 @@ inputs:
     description: 'Coverage driver to enable'
     required: false
     default: 'none'
+  dependency-versions:
+    description: 'Dependency versions to install: "highest" or "lowest"'
+    required: false
+    default: 'highest'
 
 runs:
   using: 'composite'
@@ -24,3 +28,5 @@ runs:
 
     - name: Install Composer dependencies
       uses: ramsey/composer-install@v4
+      with:
+        dependency-versions: ${{ inputs.dependency-versions }}
