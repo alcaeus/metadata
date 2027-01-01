@@ -9,8 +9,9 @@ use DateTime;
 use DateTimeImmutable;
 use DateTimeInterface;
 
-use function assert;
+use function checkdate;
 use function is_string;
+use function preg_match;
 
 /**
  * Stores dates as RFC 3339 strings with microseconds, for text formats
@@ -21,15 +22,26 @@ final readonly class StringDateTimeCodec implements Codec
 {
     private const string FORMAT = 'Y-m-d\TH:i:s.uP';
 
+    /** RFC 3339. It can't tell whether a day exists in its month, which checkdate() does */
+    private const string PATTERN = '/^(?<year>\d{4})-(?<month>\d\d)-(?<day>\d\d)'
+        . 'T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,6})?'
+        . '(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/D';
+
     /** @param class-string<DateTime|DateTimeImmutable> $dateTimeClass */
     public function __construct(private string $dateTimeClass = DateTimeImmutable::class)
     {
     }
 
-    /** @phpstan-assert-if-true string $value */
+    /**
+     * Validates without creating a date, as unions call this before deciding on a codec
+     *
+     * @phpstan-assert-if-true string $value
+     */
     public function canDecode(mixed $value): bool
     {
-        return is_string($value) && $this->parse($value) !== null;
+        return is_string($value)
+            && preg_match(self::PATTERN, $value, $parts) === 1
+            && checkdate((int) $parts['month'], (int) $parts['day'], (int) $parts['year']);
     }
 
     /** @phpstan-assert-if-true DateTimeInterface $value */
@@ -44,10 +56,7 @@ final readonly class StringDateTimeCodec implements Codec
             throw UnsupportedValue::invalidDecodableValue($value);
         }
 
-        $date = $this->parse($value);
-        assert($date !== null);
-
-        return $this->dateTimeClass::createFromInterface($date);
+        return $this->dateTimeClass::createFromInterface(new DateTimeImmutable($value));
     }
 
     public function encode(mixed $value): string
@@ -57,18 +66,5 @@ final readonly class StringDateTimeCodec implements Codec
         }
 
         return $value->format(self::FORMAT);
-    }
-
-    /** Returns null for anything that isn't an RFC 3339 date, including ones that don't exist, such as 30 February */
-    private function parse(string $value): ?DateTimeImmutable
-    {
-        foreach ([self::FORMAT, 'Y-m-d\TH:i:sP'] as $format) {
-            $date = DateTimeImmutable::createFromFormat($format, $value);
-            if ($date !== false && DateTimeImmutable::getLastErrors() === false) {
-                return $date;
-            }
-        }
-
-        return null;
     }
 }

@@ -23,6 +23,11 @@ class StringDateTimeCodecTest extends TestCase
         yield 'date only' => ['2025-03-04'];
         yield 'nonexistent day' => ['2025-02-30T00:00:00Z'];
         yield 'no offset' => ['2025-03-04T05:06:07'];
+        yield 'month 13' => ['2025-13-04T05:06:07Z'];
+        yield 'hour 24' => ['2025-03-04T24:00:00Z'];
+        yield 'offset out of range' => ['2025-03-04T05:06:07+24:00'];
+        yield 'offset without colon' => ['2025-03-04T05:06:07+0100'];
+        yield 'trailing newline' => ["2025-03-04T05:06:07Z\n"];
     }
 
     #[DataProvider('provideInvalidValues')]
