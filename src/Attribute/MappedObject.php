@@ -10,10 +10,8 @@ use Attribute;
 use ReflectionAttribute;
 use ReflectionClass;
 use ReflectionProperty;
-use RuntimeException;
 
 use function assert;
-use function sprintf;
 
 #[Attribute(Attribute::TARGET_CLASS)]
 final class MappedObject
@@ -55,12 +53,6 @@ final class MappedObject
             }
 
             $identifier = $fields[$reflectionProperty->name];
-        }
-
-        if (! $identifier) {
-            throw new RuntimeException(
-                sprintf('No identifier defined for mapped class "%s"', $reflectionClass->name),
-            );
         }
 
         return new ObjectMetadata($reflectionClass, $identifier, $fields);

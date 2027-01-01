@@ -12,9 +12,6 @@ use Alcaeus\Tests\Metadata\Attribute\Fixtures\DocumentWithoutIdentifier;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
-use RuntimeException;
-
-use function sprintf;
 
 #[CoversClass(MappedObject::class)]
 class MappedObjectTest extends TestCase
@@ -32,10 +29,9 @@ class MappedObjectTest extends TestCase
         $attribute = $reflectionClass->getAttributes(MappedObject::class)[0]->newInstance();
         self::assertInstanceOf(MappedObject::class, $attribute);
 
-        $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage(sprintf('No identifier defined for mapped class "%s"', DocumentWithoutIdentifier::class));
+        $metadata = $attribute->createMetadata($reflectionClass, $this->registry);
 
-        $attribute->createMetadata($reflectionClass, $this->registry);
+        self::assertNull($metadata->identifier);
     }
 
     public function testLoadDocumentWithOnlyIdentifier(): void

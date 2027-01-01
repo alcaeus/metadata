@@ -20,21 +20,21 @@ is needed.
 
 ## Layout
 
-- `src/Attribute`: `#[MappedObject]`, `#[Field]`, `#[Id]`, `#[IdReference]` and `#[DbReference]`, which build the metadata
+- `src/Attribute`: `#[MappedObject]`, `#[Field]`, `#[Id]` and `#[Reference]`, which build the metadata
 - `src/Loader`: the `Loader` interface and `AttributeLoader`
 - `src/Codec`: the `Codec` interface and the codecs that all formats share
 - `src/Format`: the `Format` interface, and `BaseFormat`, which picks codecs for types
 - `src/MongoDB`: the BSON format and its codecs
 - `src/Type`: type descriptions that `symfony/type-info` does not have, such as references
 - `src/Reference`: the `ReferenceResolver` interface and the default resolver
-- `src/MetadataRegistry.php`: loads metadata and links classes in a graph
+- `src/MetadataRegistry.php`: loads metadata, holds the stores and links classes in a graph
 - `tests`: PHPUnit tests mirroring `src`, with fixtures in `Fixtures` directories
 
 ## Conventions
 
 - Metadata loading must stay lazy, so that classes can reference themselves or each other. Reading
   `ObjectMetadata::$className` must not load the metadata, and `Loader::isMapped()` must be cheap.
-- Metadata describes types and never names a codec. Only a format does.
+- Metadata describes types and never names a codec or a format. Only `StoreMetadata` and formats do.
 - The registry walks the types of the fields to connect classes, so a new wrapping type has to be handled there.
 - Loading referenced objects and tracking their identity belong to the `ReferenceResolver` implementation, not to this
   library. Encoding a reference must not load the referenced object.

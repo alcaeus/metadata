@@ -12,13 +12,16 @@ A library to parse and manage mapping metadata for PHP classes stored in MongoDB
 types, and a format provides the codecs to convert between objects and what is stored. MongoDB's BSON is the only format
 so far.
 
+Classes only describe objects. A store ties a class to a place, such as a collection, and to the format used there.
+
 ## Features
 
 - **Attribute mapping**: Map classes with `#[MappedObject]`, `#[Id]` and `#[Field]`
 - **Property types**: Field types come from native and PHPDoc property types, described with `symfony/type-info`
 - **Formats**: A format turns those types into codecs, such as `MongoDBFormat` for BSON
 - **Lazy loading**: Metadata is loaded on first use, and decoded documents are lazy objects
-- **References**: Store a link to a document in another collection instead of embedding it
+- **Stores**: Use a class in any number of places
+- **References**: Store a link to an object in a store instead of embedding it
 - **Class graph**: Classes may refer to themselves or to each other
 - **Pluggable loaders**: Provide metadata from other sources by implementing `Loader`
 
@@ -88,8 +91,8 @@ class User
 }
 ```
 
-Every document class needs exactly one `#[Id]` property, which is stored as `_id`. Properties without a `#[Field]` or
-`#[Id]` attribute are not mapped, and neither are static properties.
+An `#[Id]` property is optional, but only classes with one can be referenced. Properties without a `#[Field]` or `#[Id]`
+attribute are not mapped, and neither are static properties. `MongoDBFormat` stores the identifier as `_id`.
 
 ### Reading Metadata
 
@@ -108,16 +111,28 @@ Fields are indexed by property name. `getMetadata()` throws `UnmappedClass` for 
 attribute, while `tryGetMetadata()` returns `null`. Other mapping errors, such as a missing identifier, are only thrown
 once the metadata is first used.
 
-### Encoding and Decoding
+### Stores
 
-`MongoDB\ObjectCodec` is a `MongoDB\Codec\DocumentCodec` built from the metadata of a class:
+A store has a name, a class and a format. The same class may be used in several stores:
 
 ```php
 use Alcaeus\Metadata\MongoDB\MongoDBFormat;
-use Alcaeus\Metadata\MongoDB\ObjectCodec;
+use Alcaeus\Metadata\StoreMetadata;
+
+$registry->addStore(new StoreMetadata('users', User::class, new MongoDBFormat()));
+$registry->addStore(new StoreMetadata('archived_users', User::class, new MongoDBFormat()));
+```
+
+The library does not read or write stores. What a name points to is up to the code that does.
+
+### Encoding and Decoding
+
+`getCodec()` returns the codec for the objects of a store:
+
+```php
 use MongoDB\BSON\ObjectId;
 
-$codec = new ObjectCodec($metadata, new MongoDBFormat(), $registry);
+$codec = $registry->getCodec('users');
 
 $user = new User(new ObjectId(), 'Alice');
 $user->addresses = [new Address(1, 'Berlin')];
@@ -132,7 +147,7 @@ echo $decoded->addresses[0]->city; // "Berlin"
 Decoding does not call the constructor. It returns a lazy ghost: the identifier is set immediately, and the other fields
 are decoded when first accessed.
 
-As it is a regular codec, it can also be passed to a collection from
+With `MongoDBFormat`, it is a `MongoDB\Codec\DocumentCodec`, so it can also be passed to a collection from
 [`mongodb/mongodb`](https://github.com/mongodb/mongo-php-library):
 
 ```php
@@ -191,19 +206,19 @@ $format->register(Money::class, new MoneyCodec());
 
 ## References
 
-A `#[Field]` property holding a document class embeds the document. To store a link to a document in a collection
-instead, use one of the reference attributes:
+A `#[Field]` property holding a mapped class embeds the object. To store a link to an object in a store instead, use
+`#[Reference]`:
 
-| Attribute      | Stored as                      |
-|----------------|--------------------------------|
-| `#[IdReference]` | The identifier of the document |
-| `#[DbReference]` | A DBRef (`$ref` and `$id`)     |
+| Attribute                                   | Stored as                                          |
+|---------------------------------------------|----------------------------------------------------|
+| `#[Reference]`                              | The identifier of the object                       |
+| `#[Alcaeus\Metadata\MongoDB\DbReference]` | A DBRef (`$ref` and `$id`) in MongoDB              |
 
 ```php
-use Alcaeus\Metadata\Attribute\DbReference;
-use Alcaeus\Metadata\Attribute\MappedObject;
 use Alcaeus\Metadata\Attribute\Id;
-use Alcaeus\Metadata\Attribute\IdReference;
+use Alcaeus\Metadata\Attribute\MappedObject;
+use Alcaeus\Metadata\Attribute\Reference;
+use Alcaeus\Metadata\MongoDB\DbReference;
 
 #[MappedObject]
 class Post
@@ -211,21 +226,22 @@ class Post
     #[Id]
     public int $id;
 
-    #[IdReference(store: 'users')]
+    #[Reference(store: 'users')]
     public User $author;
 
     #[DbReference(store: 'users', fieldName: 'approvedBy')]
     public ?User $approver = null;
 
     /** @var list<User> */
-    #[IdReference(store: 'users')]
+    #[Reference(store: 'users')]
     public array $reviewers = [];
 }
 ```
 
-The property has to be a document class, optionally nullable or in an array. Unions are not supported, and neither are
-DBRefs to another database. Referencing an object without an identifier throws `MissingIdentifier`, as referenced
-documents are not saved automatically.
+The property has to be a mapped class, optionally nullable or in an array. Unions are not supported, and neither are
+DBRefs to another database. The target store has to hold the class of the property, and may use another format than the
+store of the referencing object. Referencing an object without an identifier throws `MissingIdentifier`, as referenced
+objects are not saved automatically.
 
 ### Resolving References
 
@@ -240,11 +256,12 @@ The resolver receives the identifier as the value of the `#[Id]` property, not a
 
 A resolver has to:
 
-- return the same object for the same collection and identifier, or serializing cyclic references never ends
+- return the same object for the same store and identifier, or serializing cyclic references never ends
 - not use `ReflectionClass::SKIP_INITIALIZATION_ON_SERIALIZE` for lazy objects, or they are serialized without data
 - keep track of root documents itself, so that references back to them resolve to the same object
 
-The resolver also receives the registry. `MongoDB\ObjectCodec::hydrate()` can be used to fill a lazy object from a BSON document. See
+The resolver also receives the registry. The `hydrate()` method of the codec that `getCodec()` returns for the target store
+fills a lazy object from a record. See
 [`IdentityMapReferenceResolver`](tests/Fixtures/IdentityMapReferenceResolver.php) for a minimal example.
 
 Without a resolver, referenced objects only know their identifier, and accessing anything else throws
@@ -286,6 +303,7 @@ vendor/bin/phpcbf
   [`alcaeus/graph`](https://github.com/alcaeus/graph) graph
 - **Loader**: Builds the metadata for a class
 - **ObjectMetadata/FieldMetadata**: Describe a mapped class and its properties
+- **StoreMetadata**: Ties a class to a name and a format
 - **Format**: Picks the codecs for the types of a kind of storage
 - **Codec**: Converts values between PHP and what is stored
 - **ReferenceResolver**: Provides the objects for references

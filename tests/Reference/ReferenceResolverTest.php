@@ -4,20 +4,24 @@ declare(strict_types=1);
 
 namespace Alcaeus\Tests\Metadata\Reference;
 
+use Alcaeus\Metadata\Codec\MappedObjectCodec;
 use Alcaeus\Metadata\MetadataRegistry;
 use Alcaeus\Metadata\MongoDB\MongoDBFormat;
 use Alcaeus\Metadata\MongoDB\ObjectCodec;
+use Alcaeus\Metadata\StoreMetadata;
 use Alcaeus\Tests\Metadata\Fixtures\Author;
 use Alcaeus\Tests\Metadata\Fixtures\IdentityMapReferenceResolver;
 use MongoDB\BSON\Document as BSONDocument;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
+use function assert;
 use function serialize;
 use function unserialize;
 
 /** Tests what a resolver can build on top of this library */
 #[CoversClass(ObjectCodec::class)]
+#[CoversClass(MappedObjectCodec::class)]
 class ReferenceResolverTest extends TestCase
 {
     private const DOCUMENTS = [
@@ -55,7 +59,11 @@ class ReferenceResolverTest extends TestCase
     private function decodeAuthor(IdentityMapReferenceResolver $resolver): Author
     {
         $registry = new MetadataRegistry(referenceResolver: $resolver);
+        $registry->addStore(new StoreMetadata('authors', Author::class, new MongoDBFormat()));
 
-        return (new ObjectCodec($registry->getMetadata(Author::class), new MongoDBFormat(), $registry))->decode(BSONDocument::fromPHP(self::DOCUMENTS[1]));
+        $author = $registry->getCodec('authors')->decode(BSONDocument::fromPHP(self::DOCUMENTS[1]));
+        assert($author instanceof Author);
+
+        return $author;
     }
 }

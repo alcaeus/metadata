@@ -42,7 +42,7 @@ class AttributeLoaderTest extends TestCase
 
         self::assertInstanceOf(FieldMetadata::class, $metadata->identifier);
         self::assertSame('id', $metadata->identifier->propertyName);
-        self::assertSame('_id', $metadata->identifier->fieldName);
+        self::assertSame('id', $metadata->identifier->fieldName);
 
         self::assertCount(3, $metadata->fields);
 

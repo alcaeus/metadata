@@ -10,6 +10,7 @@ use Alcaeus\Metadata\MetadataRegistry;
 use Alcaeus\Metadata\MongoDB\DbRefCodec;
 use Alcaeus\Metadata\MongoDB\DbReferenceType;
 use Alcaeus\Metadata\MongoDB\MongoDBFormat;
+use Alcaeus\Metadata\StoreMetadata;
 use Alcaeus\Tests\Metadata\Fixtures\Author;
 use MongoDB\BSON\Document;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -26,7 +27,10 @@ class DbRefCodecTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->type = (new MongoDBFormat())->codecFor(new DbReferenceType(Author::class, 'authors'), new MetadataRegistry());
+        $registry = new MetadataRegistry();
+        $registry->addStore(new StoreMetadata('authors', Author::class, new MongoDBFormat()));
+
+        $this->type = (new MongoDBFormat())->codecFor(new DbReferenceType(Author::class, 'authors'), $registry);
         self::assertInstanceOf(DbRefCodec::class, $this->type);
     }
 

@@ -21,7 +21,7 @@ class IdTest extends TestCase
 
         self::assertInstanceOf(FieldMetadata::class, $metadata);
         self::assertSame('field', $metadata->propertyName);
-        self::assertSame('_id', $metadata->fieldName);
+        self::assertSame('field', $metadata->fieldName);
         self::assertEquals(Type::string(), $metadata->type);
     }
 

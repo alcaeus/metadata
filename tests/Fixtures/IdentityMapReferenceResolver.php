@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace Alcaeus\Tests\Metadata\Fixtures;
 
 use Alcaeus\Metadata\MetadataRegistry;
-use Alcaeus\Metadata\MongoDB\MongoDBFormat;
-use Alcaeus\Metadata\MongoDB\ObjectCodec;
 use Alcaeus\Metadata\Reference\ReferenceResolver;
 use Alcaeus\Metadata\StoreMetadata;
 use MongoDB\BSON\Document as BSONDocument;
@@ -40,8 +38,8 @@ class IdentityMapReferenceResolver implements ReferenceResolver
     public function getReference(StoreMetadata $store, mixed $identifier, MetadataRegistry $registry): object
     {
         assert(is_int($identifier));
-        $metadata = $store->objectMetadata;
-        $key = $store->storeName . '/' . $identifier;
+        $metadata = $registry->getMetadata($store->className);
+        $key = $store->name . '/' . $identifier;
 
         if (isset($this->objects[$key])) {
             assert($this->objects[$key] instanceof $metadata->className);
@@ -50,13 +48,14 @@ class IdentityMapReferenceResolver implements ReferenceResolver
         }
 
         $object = $metadata->class->newLazyGhost(
-            function (object $object) use ($metadata, $identifier, $registry): void {
-                (new ObjectCodec($metadata, new MongoDBFormat(), $registry))
+            function (object $object) use ($store, $identifier, $registry): void {
+                $registry->getCodec($store->name)
                     ->hydrate($object, BSONDocument::fromPHP($this->documents[$identifier]));
             },
         );
+        assert($metadata->identifier !== null);
         $metadata->identifier->setValue($object, $identifier);
-        $this->register($store->storeName, $identifier, $object);
+        $this->register($store->name, $identifier, $object);
 
         return $object;
     }

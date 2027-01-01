@@ -18,7 +18,6 @@ use Alcaeus\Metadata\Codec\UnionCodec;
 use Alcaeus\Metadata\Exception\Format\UnsupportedType;
 use Alcaeus\Metadata\MetadataRegistry;
 use Alcaeus\Metadata\ObjectMetadata;
-use Alcaeus\Metadata\StoreMetadata;
 use Alcaeus\Metadata\Type\ReferenceType;
 use BackedEnum;
 use DateTimeImmutable;
@@ -100,11 +99,7 @@ abstract class BaseFormat implements Format
 
     protected function referenceCodec(ReferenceType $type, MetadataRegistry $registry): Codec
     {
-        return new ReferenceCodec(
-            new StoreMetadata($type->store, $registry->getMetadata($type->referencedClass)),
-            $this,
-            $registry,
-        );
+        return new ReferenceCodec($type, $this, $registry);
     }
 
     /** @param Type\BuiltinType<TypeIdentifier> $type */
