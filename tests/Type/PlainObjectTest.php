@@ -4,19 +4,19 @@ declare(strict_types=1);
 
 namespace Alcaeus\Tests\Metadata\Type;
 
-use Alcaeus\Metadata\Type\ObjectType;
+use Alcaeus\Metadata\Type\PlainObject;
 use Alcaeus\Tests\Metadata\Type\Fixtures\TestClass;
 use ArrayIterator;
 use MongoDB\BSON\Document as BSONDocument;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-#[CoversClass(ObjectType::class)]
-class ObjectTypeTest extends TestCase
+#[CoversClass(PlainObject::class)]
+class PlainObjectTest extends TestCase
 {
     public function testCanDecodeReturnsTrueForBSONDocument(): void
     {
-        $type = new ObjectType();
+        $type = new PlainObject();
         $document = BSONDocument::fromPHP(['foo' => 'bar']);
 
         self::assertTrue($type->canDecode($document));
@@ -24,7 +24,7 @@ class ObjectTypeTest extends TestCase
 
     public function testCanDecodeReturnsFalseForNonBSONDocument(): void
     {
-        $type = new ObjectType();
+        $type = new PlainObject();
 
         self::assertFalse($type->canDecode(['foo' => 'bar']));
         self::assertFalse($type->canDecode('string'));
@@ -34,7 +34,7 @@ class ObjectTypeTest extends TestCase
 
     public function testCanEncodeReturnsTrueForStdClass(): void
     {
-        $type = new ObjectType();
+        $type = new PlainObject();
 
         self::assertTrue($type->canEncode((object) ['foo' => 'bar']));
         self::assertTrue($type->canEncode((object) []));
@@ -42,7 +42,7 @@ class ObjectTypeTest extends TestCase
 
     public function testCanEncodeReturnsTrueForOtherClass(): void
     {
-        $type = new ObjectType(TestClass::class);
+        $type = new PlainObject(TestClass::class);
 
         $instance = new TestClass();
 
@@ -51,7 +51,7 @@ class ObjectTypeTest extends TestCase
 
     public function testCanEncodeReturnsFalseForNonStdClass(): void
     {
-        $type = new ObjectType();
+        $type = new PlainObject();
 
         self::assertFalse($type->canEncode(['foo' => 'bar']));
         self::assertFalse($type->canEncode([]));
@@ -63,14 +63,14 @@ class ObjectTypeTest extends TestCase
 
     public function testCanEncodeReturnsFalseForNonOtherClass(): void
     {
-        $type = new ObjectType(TestClass::class);
+        $type = new PlainObject(TestClass::class);
 
         self::assertFalse($type->canEncode((object) ['foo' => 'bar']));
     }
 
     public function testDecodeIntoStdClass(): void
     {
-        $type = new ObjectType();
+        $type = new PlainObject();
         $document = BSONDocument::fromPHP(['foo' => 'bar', 'bar' => 123]);
 
         $result = $type->decode($document);
@@ -80,7 +80,7 @@ class ObjectTypeTest extends TestCase
 
     public function testDecodeIntoOtherClass(): void
     {
-        $type = new ObjectType(TestClass::class);
+        $type = new PlainObject(TestClass::class);
         $document = BSONDocument::fromPHP(['foo' => 'bar', 'bar' => 123]);
 
         $result = $type->decode($document);
@@ -93,7 +93,7 @@ class ObjectTypeTest extends TestCase
 
     public function testDecodeEmptyObject(): void
     {
-        $type = new ObjectType();
+        $type = new PlainObject();
         $document = BSONDocument::fromPHP([]);
 
         $result = $type->decode($document);
@@ -103,7 +103,7 @@ class ObjectTypeTest extends TestCase
 
     public function testEncodeStdClass(): void
     {
-        $type = new ObjectType();
+        $type = new PlainObject();
         $input = (object) ['foo' => 'foo', 'bar' => 'bar', 'baz' => 123];
 
         $result = $type->encode($input);
@@ -116,7 +116,7 @@ class ObjectTypeTest extends TestCase
 
     public function testEncodeOtherClass(): void
     {
-        $type = new ObjectType(TestClass::class);
+        $type = new PlainObject(TestClass::class);
         $input = new TestClass(foo: 'foo', bar: 'bar', baz: 123);
 
         $result = $type->encode($input);
@@ -129,7 +129,7 @@ class ObjectTypeTest extends TestCase
 
     public function testEncodeEmptyObject(): void
     {
-        $type = new ObjectType();
+        $type = new PlainObject();
         $input = (object) [];
 
         $result = $type->encode($input);

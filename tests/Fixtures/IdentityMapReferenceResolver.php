@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Alcaeus\Tests\Metadata\Fixtures;
 
-use Alcaeus\Metadata\CollectionMetadata;
 use Alcaeus\Metadata\Reference\ReferenceResolver;
-use Alcaeus\Metadata\Type\Document;
+use Alcaeus\Metadata\StoreMetadata;
+use Alcaeus\Metadata\Type\ObjectCodec;
 use MongoDB\BSON\Document as BSONDocument;
 
 use function assert;
@@ -23,23 +23,23 @@ class IdentityMapReferenceResolver implements ReferenceResolver
     {
     }
 
-    public function register(string $collectionName, int $identifier, object $object): void
+    public function register(string $storeName, int $identifier, object $object): void
     {
-        $this->objects[$collectionName . '/' . $identifier] = $object;
+        $this->objects[$storeName . '/' . $identifier] = $object;
     }
 
     /**
-     * @param CollectionMetadata<T> $collection
+     * @param StoreMetadata<T> $store
      *
      * @return T
      *
      * @template T of object
      */
-    public function getReference(CollectionMetadata $collection, mixed $identifier): object
+    public function getReference(StoreMetadata $store, mixed $identifier): object
     {
         assert(is_int($identifier));
-        $metadata = $collection->documentMetadata;
-        $key = $collection->collectionName . '/' . $identifier;
+        $metadata = $store->objectMetadata;
+        $key = $store->storeName . '/' . $identifier;
 
         if (isset($this->objects[$key])) {
             assert($this->objects[$key] instanceof $metadata->className);
@@ -49,11 +49,11 @@ class IdentityMapReferenceResolver implements ReferenceResolver
 
         $object = $metadata->class->newLazyGhost(
             function (object $object) use ($metadata, $identifier): void {
-                Document::hydrate($metadata, $object, BSONDocument::fromPHP($this->documents[$identifier]));
+                ObjectCodec::hydrate($metadata, $object, BSONDocument::fromPHP($this->documents[$identifier]));
             },
         );
         $metadata->identifier->setDecodedValue($object, $identifier);
-        $this->register($collection->collectionName, $identifier, $object);
+        $this->register($store->storeName, $identifier, $object);
 
         return $object;
     }

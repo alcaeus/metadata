@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Alcaeus\Tests\Metadata\Type;
 
-use Alcaeus\Metadata\DocumentMetadataStore;
+use Alcaeus\Metadata\MetadataRegistry;
 use Alcaeus\Metadata\Type\DateTime;
 use Alcaeus\Metadata\Type\IntType;
-use Alcaeus\Metadata\Type\ObjectType;
+use Alcaeus\Metadata\Type\PlainObject;
 use Alcaeus\Metadata\Type\StringType;
 use Alcaeus\Metadata\Type\TypeGuesser;
 use Alcaeus\Metadata\Type\Union;
@@ -120,7 +120,7 @@ class UnionTest extends TestCase
     #[DataProvider('provideScalarUnionValues')]
     public function testGuessedScalarUnionKeepsTheTypeOfTheValue(TypeInfo $typeInfo, mixed $value): void
     {
-        $type = TypeGuesser::guessType($typeInfo, new DocumentMetadataStore());
+        $type = TypeGuesser::guessType($typeInfo, new MetadataRegistry());
 
         self::assertSame($value, $type->encode($value));
         self::assertSame($value, $type->decode($value));
@@ -148,7 +148,7 @@ class UnionTest extends TestCase
     #[DataProvider('provideConvertedUnionValues')]
     public function testDecodeConvertsValuesWithoutAnExactMatch(mixed $expected, TypeInfo $typeInfo, mixed $value): void
     {
-        $type = TypeGuesser::guessType($typeInfo, new DocumentMetadataStore());
+        $type = TypeGuesser::guessType($typeInfo, new MetadataRegistry());
 
         self::assertSame($expected, $type->decode($value));
     }
@@ -169,7 +169,7 @@ class UnionTest extends TestCase
     private function createUnionType(): Union
     {
         return new Union(
-            new ObjectType(),
+            new PlainObject(),
             new DateTime(),
         );
     }

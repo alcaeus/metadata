@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace Alcaeus\Tests\Metadata\Fixtures;
 
-use Alcaeus\Metadata\Attribute\Document;
 use Alcaeus\Metadata\Attribute\Id;
 use Alcaeus\Metadata\Attribute\IdReference;
+use Alcaeus\Metadata\Attribute\MappedObject;
 use stdClass;
 
-#[Document]
+#[MappedObject]
 class UnmappedReference
 {
     #[Id]
     public int $id;
 
-    #[IdReference(collection: 'authors')]
+    #[IdReference(store: 'authors')]
     public stdClass $target;
 }

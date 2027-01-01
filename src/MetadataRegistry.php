@@ -10,14 +10,14 @@ use Alcaeus\Metadata\Loader\AttributeLoader;
 use Alcaeus\Metadata\Loader\Loader;
 use Alcaeus\Metadata\Reference\ReferenceResolver;
 use Alcaeus\Metadata\Reference\UnresolvableReferenceResolver;
-use Alcaeus\Metadata\Type\HasDocumentMetadata;
+use Alcaeus\Metadata\Type\HasObjectMetadata;
 use Alcaeus\Metadata\Type\Type;
 use Alcaeus\Metadata\Type\WrappingType;
 use ReflectionClass;
 
-final readonly class DocumentMetadataStore
+final readonly class MetadataRegistry
 {
-    /** @var Graph<DocumentMetadata<object>, FieldMetadata<Type<*, *>>> $graph */
+    /** @var Graph<ObjectMetadata<object>, FieldMetadata<Type<*, *>>> $graph */
     private Graph $graph;
 
     public function __construct(
@@ -30,11 +30,11 @@ final readonly class DocumentMetadataStore
     /**
      * @param class-string<T> $className
      *
-     * @return DocumentMetadata<T>
+     * @return ObjectMetadata<T>
      *
      * @template T of object
      */
-    public function getMetadata(string $className): DocumentMetadata
+    public function getMetadata(string $className): ObjectMetadata
     {
         if ($this->graph->hasNode($className)) {
             return $this->getLoadedMetadata($className);
@@ -46,11 +46,11 @@ final readonly class DocumentMetadataStore
     /**
      * @param class-string<T> $className
      *
-     * @return DocumentMetadata<T>|null
+     * @return ObjectMetadata<T>|null
      *
      * @template T of object
      */
-    public function tryGetMetadata(string $className): ?DocumentMetadata
+    public function tryGetMetadata(string $className): ?ObjectMetadata
     {
         if ($this->graph->hasNode($className)) {
             return $this->getLoadedMetadata($className);
@@ -74,22 +74,22 @@ final readonly class DocumentMetadataStore
      *
      * @param class-string<T> $className
      *
-     * @return DocumentMetadata<T>
+     * @return ObjectMetadata<T>
      *
      * @throws UnmappedClass
      *
      * @template T of object
      */
-    public function loadMetadata(string $className): DocumentMetadata
+    public function loadMetadata(string $className): ObjectMetadata
     {
         if (! $this->loader->isMapped($className)) {
             throw new UnmappedClass($className);
         }
 
-        $reflector = new ReflectionClass(DocumentMetadata::class);
+        $reflector = new ReflectionClass(ObjectMetadata::class);
 
-        /** @var DocumentMetadata<T> $metadata */
-        $metadata = $reflector->newLazyProxy(function () use ($className): DocumentMetadata {
+        /** @var ObjectMetadata<T> $metadata */
+        $metadata = $reflector->newLazyProxy(function () use ($className): ObjectMetadata {
             $metadata = $this->loader->load($className, $this);
             $this->connectLinkedClasses($metadata);
 
@@ -104,8 +104,8 @@ final readonly class DocumentMetadataStore
         return $metadata;
     }
 
-    /** @param DocumentMetadata<object> $metadata */
-    private function connectLinkedClasses(DocumentMetadata $metadata): void
+    /** @param ObjectMetadata<object> $metadata */
+    private function connectLinkedClasses(ObjectMetadata $metadata): void
     {
         foreach ($metadata->fields as $field) {
             foreach ($this->getLinkedClasses($field->type) as $linkedClass) {
@@ -123,7 +123,7 @@ final readonly class DocumentMetadataStore
      */
     private function getLinkedClasses(Type $type): iterable
     {
-        if ($type instanceof HasDocumentMetadata) {
+        if ($type instanceof HasObjectMetadata) {
             yield $type->metadata->className;
         }
 
@@ -141,14 +141,14 @@ final readonly class DocumentMetadataStore
     /**
      * @param class-string<T> $className
      *
-     * @return DocumentMetadata<T>
+     * @return ObjectMetadata<T>
      *
      * @template T of object
      */
-    private function getLoadedMetadata(string $className): DocumentMetadata
+    private function getLoadedMetadata(string $className): ObjectMetadata
     {
         // The graph holds metadata for many classes, but a node is always stored under its own class name
-        /** @var DocumentMetadata<T> $metadata */
+        /** @var ObjectMetadata<T> $metadata */
         $metadata = $this->graph->getNode($className)->data;
 
         return $metadata;

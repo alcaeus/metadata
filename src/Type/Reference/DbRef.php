@@ -19,7 +19,7 @@ final class DbRef extends Reference
     {
         return $value instanceof Document
             && $value->has('$ref')
-            && $value->get('$ref') === $this->collection->collectionName
+            && $value->get('$ref') === $this->store->storeName
             && $value->has('$id')
             && ! $value->has('$db')
             && $this->metadata->identifier->type->canDecode($value->get('$id'));
@@ -43,7 +43,7 @@ final class DbRef extends Reference
     public function encode(mixed $value): Document
     {
         return Document::fromPHP([
-            '$ref' => $this->collection->collectionName,
+            '$ref' => $this->store->storeName,
             '$id' => $this->getIdentifier($value),
         ]);
     }

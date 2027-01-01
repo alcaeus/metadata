@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Alcaeus\Metadata\Tests;
 
-use Alcaeus\Metadata\DocumentMetadata;
 use Alcaeus\Metadata\FieldMetadata;
 use Alcaeus\Metadata\Metadata;
+use Alcaeus\Metadata\ObjectMetadata;
 use Alcaeus\Metadata\Type\Raw;
 use Alcaeus\Metadata\Type\Type;
 use Alcaeus\Tests\Metadata\Fixtures\TestDocumentA;
@@ -18,8 +18,8 @@ use stdClass;
 
 use function array_keys;
 
-#[CoversClass(DocumentMetadata::class)]
-class DocumentMetadataTest extends TestCase
+#[CoversClass(ObjectMetadata::class)]
+class ObjectMetadataTest extends TestCase
 {
     private ReflectionClass $reflectionClass;
     private FieldMetadata $identifierField;
@@ -51,58 +51,58 @@ class DocumentMetadataTest extends TestCase
             'notes' => $this->notesField,
         ];
 
-        $documentMetadata = new DocumentMetadata(
+        $objectMetadata = new ObjectMetadata(
             $this->reflectionClass,
             $this->identifierField,
             $fields,
         );
 
-        self::assertSame($this->reflectionClass, $documentMetadata->class);
-        self::assertSame($this->identifierField, $documentMetadata->identifier);
-        self::assertSame($fields, $documentMetadata->fields);
+        self::assertSame($this->reflectionClass, $objectMetadata->class);
+        self::assertSame($this->identifierField, $objectMetadata->identifier);
+        self::assertSame($fields, $objectMetadata->fields);
     }
 
     public function testClassNameGetter(): void
     {
         $fields = ['id' => $this->identifierField];
 
-        $documentMetadata = new DocumentMetadata(
+        $objectMetadata = new ObjectMetadata(
             $this->reflectionClass,
             $this->identifierField,
             $fields,
         );
 
-        self::assertSame(TestDocumentA::class, $documentMetadata->className);
+        self::assertSame(TestDocumentA::class, $objectMetadata->className);
     }
 
     public function testWithEmptyFieldsArray(): void
     {
         $fields = [];
 
-        $documentMetadata = new DocumentMetadata(
+        $objectMetadata = new ObjectMetadata(
             $this->reflectionClass,
             $this->identifierField,
             $fields,
         );
 
-        self::assertSame($this->reflectionClass, $documentMetadata->class);
-        self::assertSame($this->identifierField, $documentMetadata->identifier);
-        self::assertSame([], $documentMetadata->fields);
+        self::assertSame($this->reflectionClass, $objectMetadata->class);
+        self::assertSame($this->identifierField, $objectMetadata->identifier);
+        self::assertSame([], $objectMetadata->fields);
     }
 
     public function testWithSingleField(): void
     {
         $fields = ['id' => $this->identifierField];
 
-        $documentMetadata = new DocumentMetadata(
+        $objectMetadata = new ObjectMetadata(
             $this->reflectionClass,
             $this->identifierField,
             $fields,
         );
 
-        self::assertCount(1, $documentMetadata->fields);
-        self::assertArrayHasKey('id', $documentMetadata->fields);
-        self::assertSame($this->identifierField, $documentMetadata->fields['id']);
+        self::assertCount(1, $objectMetadata->fields);
+        self::assertArrayHasKey('id', $objectMetadata->fields);
+        self::assertSame($this->identifierField, $objectMetadata->fields['id']);
     }
 
     public function testWithMultipleFields(): void
@@ -113,20 +113,20 @@ class DocumentMetadataTest extends TestCase
             'notes' => $this->notesField,
         ];
 
-        $documentMetadata = new DocumentMetadata(
+        $objectMetadata = new ObjectMetadata(
             $this->reflectionClass,
             $this->identifierField,
             $fields,
         );
 
-        self::assertCount(3, $documentMetadata->fields);
-        self::assertArrayHasKey('id', $documentMetadata->fields);
-        self::assertArrayHasKey('name', $documentMetadata->fields);
-        self::assertArrayHasKey('notes', $documentMetadata->fields);
+        self::assertCount(3, $objectMetadata->fields);
+        self::assertArrayHasKey('id', $objectMetadata->fields);
+        self::assertArrayHasKey('name', $objectMetadata->fields);
+        self::assertArrayHasKey('notes', $objectMetadata->fields);
 
-        self::assertSame($this->identifierField, $documentMetadata->fields['id']);
-        self::assertSame($this->nameField, $documentMetadata->fields['name']);
-        self::assertSame($this->notesField, $documentMetadata->fields['notes']);
+        self::assertSame($this->identifierField, $objectMetadata->fields['id']);
+        self::assertSame($this->nameField, $objectMetadata->fields['name']);
+        self::assertSame($this->notesField, $objectMetadata->fields['notes']);
     }
 
     public function testIdentifierIsIncludedInFields(): void
@@ -137,18 +137,18 @@ class DocumentMetadataTest extends TestCase
             'name' => $this->nameField,
         ];
 
-        $documentMetadata = new DocumentMetadata(
+        $objectMetadata = new ObjectMetadata(
             $this->reflectionClass,
             $this->identifierField,
             $fields,
         );
 
         // Identifier should be accessible both ways
-        self::assertSame($this->identifierField, $documentMetadata->identifier);
-        self::assertSame($this->identifierField, $documentMetadata->fields['id']);
+        self::assertSame($this->identifierField, $objectMetadata->identifier);
+        self::assertSame($this->identifierField, $objectMetadata->fields['id']);
 
         // They should be the same object reference
-        self::assertTrue($documentMetadata->identifier === $documentMetadata->fields['id']);
+        self::assertTrue($objectMetadata->identifier === $objectMetadata->fields['id']);
     }
 
     public function testIdentifierNotInFieldsArray(): void
@@ -159,15 +159,15 @@ class DocumentMetadataTest extends TestCase
             'notes' => $this->notesField,
         ];
 
-        $documentMetadata = new DocumentMetadata(
+        $objectMetadata = new ObjectMetadata(
             $this->reflectionClass,
             $this->identifierField,
             $fields,
         );
 
-        self::assertSame($this->identifierField, $documentMetadata->identifier);
-        self::assertCount(2, $documentMetadata->fields);
-        self::assertArrayNotHasKey('id', $documentMetadata->fields);
+        self::assertSame($this->identifierField, $objectMetadata->identifier);
+        self::assertCount(2, $objectMetadata->fields);
+        self::assertArrayNotHasKey('id', $objectMetadata->fields);
     }
 
     public function testWithFieldsHavingTypes(): void
@@ -183,14 +183,14 @@ class DocumentMetadataTest extends TestCase
             'name' => $typedField,
         ];
 
-        $documentMetadata = new DocumentMetadata(
+        $objectMetadata = new ObjectMetadata(
             $this->reflectionClass,
             $this->identifierField,
             $fields,
         );
 
-        self::assertSame($stubType, $documentMetadata->fields['name']->type);
-        self::assertInstanceOf(Raw::class, $documentMetadata->fields['id']->type);
+        self::assertSame($stubType, $objectMetadata->fields['name']->type);
+        self::assertInstanceOf(Raw::class, $objectMetadata->fields['id']->type);
     }
 
     public function testWithDifferentClassTypes(): void
@@ -199,14 +199,14 @@ class DocumentMetadataTest extends TestCase
         $stringClass = new ReflectionClass(stdClass::class);
         $fields = ['id' => $this->identifierField];
 
-        $documentMetadata = new DocumentMetadata(
+        $objectMetadata = new ObjectMetadata(
             $stringClass,
             $this->identifierField,
             $fields,
         );
 
-        self::assertSame(stdClass::class, $documentMetadata->className);
-        self::assertSame($stringClass, $documentMetadata->class);
+        self::assertSame(stdClass::class, $objectMetadata->className);
+        self::assertSame($stringClass, $objectMetadata->class);
     }
 
     public function testFieldsArrayPreservesOrder(): void
@@ -217,13 +217,13 @@ class DocumentMetadataTest extends TestCase
             'notes' => $this->notesField,
         ];
 
-        $documentMetadata = new DocumentMetadata(
+        $objectMetadata = new ObjectMetadata(
             $this->reflectionClass,
             $this->identifierField,
             $fields,
         );
 
-        $fieldKeys = array_keys($documentMetadata->fields);
+        $fieldKeys = array_keys($objectMetadata->fields);
         self::assertSame(['name', 'id', 'notes'], $fieldKeys);
     }
 
@@ -236,37 +236,37 @@ class DocumentMetadataTest extends TestCase
             'notes' => $this->notesField,            // key != property name
         ];
 
-        $documentMetadata = new DocumentMetadata(
+        $objectMetadata = new ObjectMetadata(
             $this->reflectionClass,
             $this->identifierField,
             $fields,
         );
 
-        self::assertArrayHasKey('identifier', $documentMetadata->fields);
-        self::assertArrayHasKey('full_name', $documentMetadata->fields);
-        self::assertArrayHasKey('notes', $documentMetadata->fields);
+        self::assertArrayHasKey('identifier', $objectMetadata->fields);
+        self::assertArrayHasKey('full_name', $objectMetadata->fields);
+        self::assertArrayHasKey('notes', $objectMetadata->fields);
 
         // But the property names should still be correct
-        self::assertSame('id', $documentMetadata->fields['identifier']->propertyName);
-        self::assertSame('name', $documentMetadata->fields['full_name']->propertyName);
-        self::assertSame('notes', $documentMetadata->fields['notes']->propertyName);
+        self::assertSame('id', $objectMetadata->fields['identifier']->propertyName);
+        self::assertSame('name', $objectMetadata->fields['full_name']->propertyName);
+        self::assertSame('notes', $objectMetadata->fields['notes']->propertyName);
     }
 
     public function testReadonlyProperties(): void
     {
-        $documentMetadata = new DocumentMetadata(
+        $objectMetadata = new ObjectMetadata(
             $this->reflectionClass,
             $this->identifierField,
             ['id' => $this->identifierField],
         );
 
         // Test that readonly properties work correctly
-        self::assertSame($this->reflectionClass, $documentMetadata->class);
-        self::assertSame($this->identifierField, $documentMetadata->identifier);
+        self::assertSame($this->reflectionClass, $objectMetadata->class);
+        self::assertSame($this->identifierField, $objectMetadata->identifier);
 
         // Properties should be readonly - attempting to modify would cause a PHP error
         // We can't test this directly in PHPUnit without causing fatal errors
-        $reflection = new ReflectionClass($documentMetadata);
+        $reflection = new ReflectionClass($objectMetadata);
         $classProperty = $reflection->getProperty('class');
         $identifierProperty = $reflection->getProperty('identifier');
         $fieldsProperty = $reflection->getProperty('fields');
@@ -278,12 +278,12 @@ class DocumentMetadataTest extends TestCase
 
     public function testImplementsMetadataInterface(): void
     {
-        $documentMetadata = new DocumentMetadata(
+        $objectMetadata = new ObjectMetadata(
             $this->reflectionClass,
             $this->identifierField,
             [],
         );
 
-        self::assertInstanceOf(Metadata::class, $documentMetadata);
+        self::assertInstanceOf(Metadata::class, $objectMetadata);
     }
 }

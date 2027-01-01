@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Alcaeus\Tests\Metadata\Type;
 
-use Alcaeus\Metadata\DocumentMetadata;
-use Alcaeus\Metadata\DocumentMetadataStore;
 use Alcaeus\Metadata\Loader\AttributeLoader;
-use Alcaeus\Metadata\Type\Document;
+use Alcaeus\Metadata\MetadataRegistry;
+use Alcaeus\Metadata\ObjectMetadata;
+use Alcaeus\Metadata\Type\ObjectCodec;
 use Alcaeus\Tests\Metadata\Fixtures\TestDocumentA;
 use MongoDB\BSON\Document as BSONDocument;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -18,21 +18,21 @@ use stdClass;
 use function serialize;
 use function unserialize;
 
-#[CoversClass(Document::class)]
-class DocumentTest extends TestCase
+#[CoversClass(ObjectCodec::class)]
+class ObjectCodecTest extends TestCase
 {
-    private Document $documentType;
-    private DocumentMetadata $metadata;
+    private ObjectCodec $documentType;
+    private ObjectMetadata $metadata;
 
     protected function setUp(): void
     {
         $this->metadata = $this->getMetadataForClass(TestDocumentA::class);
-        $this->documentType = new Document($this->metadata);
+        $this->documentType = new ObjectCodec($this->metadata);
     }
 
-    private function getMetadataForClass(string $className): DocumentMetadata
+    private function getMetadataForClass(string $className): ObjectMetadata
     {
-        return (new AttributeLoader())->load($className, new DocumentMetadataStore());
+        return (new AttributeLoader())->load($className, new MetadataRegistry());
     }
 
     public function testCanDecodeReturnsTrueForBSONDocument(): void

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Alcaeus\Metadata\Attribute;
 
-use Alcaeus\Metadata\DocumentMetadataStore;
 use Alcaeus\Metadata\FieldMetadata;
+use Alcaeus\Metadata\MetadataRegistry;
 use Alcaeus\Metadata\Type\Type;
 use Alcaeus\Metadata\Type\TypeGuesser;
 use Attribute;
@@ -25,21 +25,21 @@ class Field
     }
 
     /** @return FieldMetadata<Type<*, *>> */
-    public function createMetadata(ReflectionProperty $reflectionProperty, DocumentMetadataStore $store): FieldMetadata
+    public function createMetadata(ReflectionProperty $reflectionProperty, MetadataRegistry $registry): FieldMetadata
     {
         return new FieldMetadata(
             property: $reflectionProperty,
             fieldName: $this->fieldName ?? $reflectionProperty->name,
-            type: $this->type ?? $this->guessType($reflectionProperty, $store),
+            type: $this->type ?? $this->guessType($reflectionProperty, $registry),
         );
     }
 
     /** @return Type<*, *> */
-    protected function guessType(ReflectionProperty $reflectionProperty, DocumentMetadataStore $store): Type
+    protected function guessType(ReflectionProperty $reflectionProperty, MetadataRegistry $registry): Type
     {
         return TypeGuesser::guessType(
             $this->getTypeResolver()->resolve($reflectionProperty),
-            $store,
+            $registry,
         );
     }
 

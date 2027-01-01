@@ -13,7 +13,7 @@ types, and provides codecs to convert between objects and BSON.
 
 ## Features
 
-- **Attribute mapping**: Map classes with `#[Document]`, `#[Id]` and `#[Field]`
+- **Attribute mapping**: Map classes with `#[MappedObject]`, `#[Id]` and `#[Field]`
 - **Type guessing**: Field types are derived from native and PHPDoc property types
 - **BSON codecs**: Every type implements `MongoDB\Codec\Codec`
 - **Lazy loading**: Metadata is loaded on first use, and decoded documents are lazy objects
@@ -43,7 +43,7 @@ composer require alcaeus/metadata:dev-main alcaeus/graph:@dev
 ### Mapping a Class
 
 ```php
-use Alcaeus\Metadata\Attribute\Document;
+use Alcaeus\Metadata\Attribute\MappedObject;
 use Alcaeus\Metadata\Attribute\Field;
 use Alcaeus\Metadata\Attribute\Id;
 use MongoDB\BSON\ObjectId;
@@ -54,7 +54,7 @@ enum Status: string
     case Disabled = 'disabled';
 }
 
-#[Document]
+#[MappedObject]
 class Address
 {
     public function __construct(
@@ -66,7 +66,7 @@ class Address
     }
 }
 
-#[Document]
+#[MappedObject]
 class User
 {
     /** @var list<Address> */
@@ -93,29 +93,29 @@ Every document class needs exactly one `#[Id]` property, which is stored as `_id
 ### Reading Metadata
 
 ```php
-use Alcaeus\Metadata\DocumentMetadataStore;
+use Alcaeus\Metadata\MetadataRegistry;
 
-$store = new DocumentMetadataStore();
-$metadata = $store->getMetadata(User::class);
+$registry = new MetadataRegistry();
+$metadata = $registry->getMetadata(User::class);
 
 echo $metadata->className;                   // "User"
 echo $metadata->identifier->propertyName;    // "id"
 echo $metadata->fields['name']->fieldName;   // "fullName"
 ```
 
-Fields are indexed by property name. `getMetadata()` throws `UnmappedClass` for a class without a `#[Document]`
+Fields are indexed by property name. `getMetadata()` throws `UnmappedClass` for a class without a `#[MappedObject]`
 attribute, while `tryGetMetadata()` returns `null`. Other mapping errors, such as a missing identifier, are only thrown
 once the metadata is first used.
 
 ### Encoding and Decoding
 
-`Type\Document` is a `MongoDB\Codec\DocumentCodec` built from the metadata of a class:
+`Type\ObjectCodec` is a `MongoDB\Codec\DocumentCodec` built from the metadata of a class:
 
 ```php
-use Alcaeus\Metadata\Type\Document as DocumentCodec;
+use Alcaeus\Metadata\Type\ObjectCodec;
 use MongoDB\BSON\ObjectId;
 
-$codec = new DocumentCodec($metadata);
+$codec = new ObjectCodec($metadata);
 
 $user = new User(new ObjectId(), 'Alice');
 $user->addresses = [new Address(1, 'Berlin')];
@@ -134,7 +134,7 @@ As it is a regular codec, it can also be passed to a collection from
 [`mongodb/mongodb`](https://github.com/mongodb/mongo-php-library):
 
 ```php
-$collection = $client->getCollection('app', 'users', ['codec' => $codec]);
+$store = $client->getCollection('app', 'users', ['codec' => $codec]);
 ```
 
 ## Types
@@ -148,8 +148,8 @@ Unless a type is given explicitly, it is guessed from the property:
 | `DateTime`, `DateTimeImmutable`          | `DateTime`            | UTC datetime           |
 | `DateTimeInterface`                      | `DateTime`            | UTC datetime, decoded as `DateTimeImmutable` |
 | Backed enum                              | `Enum`                | Backing value          |
-| Class with `#[Document]`                 | `Document`            | Embedded document      |
-| Any other class, `object`                | `ObjectType`          | Embedded document of its public properties |
+| Class with `#[MappedObject]`                 | `ObjectCodec`         | Embedded document      |
+| Any other class, `object`                | `PlainObject`          | Embedded document of its public properties |
 | `list<T>`                                | `PackedArray`         | Array                  |
 | `array`, `array<K, T>`, `T[]`            | `Hash`                | Embedded document      |
 | `?T`                                     | `Nullable`            | `null` or the type of `T` |
@@ -193,24 +193,24 @@ instead, use one of the reference attributes:
 
 ```php
 use Alcaeus\Metadata\Attribute\DbReference;
-use Alcaeus\Metadata\Attribute\Document;
+use Alcaeus\Metadata\Attribute\MappedObject;
 use Alcaeus\Metadata\Attribute\Id;
 use Alcaeus\Metadata\Attribute\IdReference;
 
-#[Document]
+#[MappedObject]
 class Post
 {
     #[Id]
     public int $id;
 
-    #[IdReference(collection: 'users')]
+    #[IdReference(store: 'users')]
     public User $author;
 
-    #[DbReference(collection: 'users', fieldName: 'approvedBy')]
+    #[DbReference(store: 'users', fieldName: 'approvedBy')]
     public ?User $approver = null;
 
     /** @var list<User> */
-    #[IdReference(collection: 'users')]
+    #[IdReference(store: 'users')]
     public array $reviewers = [];
 }
 ```
@@ -225,7 +225,7 @@ The library only maps references: loading the referenced objects is up to a `Ref
 metadata store:
 
 ```php
-$store = new DocumentMetadataStore(referenceResolver: new MyReferenceResolver());
+$registry = new MetadataRegistry(referenceResolver: new MyReferenceResolver());
 ```
 
 The resolver receives the identifier as the value of the `#[Id]` property, not as it is stored.
@@ -236,7 +236,7 @@ A resolver has to:
 - not use `ReflectionClass::SKIP_INITIALIZATION_ON_SERIALIZE` for lazy objects, or they are serialized without data
 - keep track of root documents itself, so that references back to them resolve to the same object
 
-`Type\Document::hydrate()` can be used to fill a lazy object from a BSON document. See
+`Type\ObjectCodec::hydrate()` can be used to fill a lazy object from a BSON document. See
 [`IdentityMapReferenceResolver`](tests/Fixtures/IdentityMapReferenceResolver.php) for a minimal example.
 
 Without a resolver, referenced objects only know their identifier, and accessing anything else throws
@@ -244,11 +244,11 @@ Without a resolver, referenced objects only know their identifier, and accessing
 
 ## Custom Loaders
 
-`DocumentMetadataStore` uses `AttributeLoader` by default. To map classes in another way, implement
+`MetadataRegistry` uses `AttributeLoader` by default. To map classes in another way, implement
 `Alcaeus\Metadata\Loader\Loader` and pass it to the store:
 
 ```php
-$store = new DocumentMetadataStore(new MyLoader());
+$registry = new MetadataRegistry(new MyLoader());
 ```
 
 ## Development
@@ -274,10 +274,10 @@ vendor/bin/phpcbf
 
 ## Architecture
 
-- **DocumentMetadataStore**: Loads and caches metadata, and links classes in an
+- **MetadataRegistry**: Loads and caches metadata, and links classes in an
   [`alcaeus/graph`](https://github.com/alcaeus/graph) graph
 - **Loader**: Builds the metadata for a class
-- **DocumentMetadata/FieldMetadata**: Describe a mapped class and its properties
+- **ObjectMetadata/FieldMetadata**: Describe a mapped class and its properties
 - **Type**: Codecs that convert values between PHP and BSON
 - **ReferenceResolver**: Provides the objects for references
 

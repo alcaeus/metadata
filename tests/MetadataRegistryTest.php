@@ -6,11 +6,11 @@ namespace Alcaeus\Metadata\Tests;
 
 use Alcaeus\Graph\Edge;
 use Alcaeus\Graph\Graph;
-use Alcaeus\Metadata\DocumentMetadata;
-use Alcaeus\Metadata\DocumentMetadataStore;
 use Alcaeus\Metadata\Exception\Loader\UnmappedClass;
-use Alcaeus\Metadata\Type\Document;
+use Alcaeus\Metadata\MetadataRegistry;
+use Alcaeus\Metadata\ObjectMetadata;
 use Alcaeus\Metadata\Type\Nullable;
+use Alcaeus\Metadata\Type\ObjectCodec;
 use Alcaeus\Tests\Metadata\Fixtures\CycleA;
 use Alcaeus\Tests\Metadata\Fixtures\CycleB;
 use Alcaeus\Tests\Metadata\Fixtures\DocumentWithoutId;
@@ -25,13 +25,13 @@ use stdClass;
 
 use function array_map;
 
-#[CoversClass(DocumentMetadataStore::class)]
-class DocumentMetadataStoreTest extends TestCase
+#[CoversClass(MetadataRegistry::class)]
+class MetadataRegistryTest extends TestCase
 {
     public function testMetadataIsLoadedLazily(): void
     {
-        $metadata = (new DocumentMetadataStore())->getMetadata(SelfReferencing::class);
-        $reflector = new ReflectionClass(DocumentMetadata::class);
+        $metadata = (new MetadataRegistry())->getMetadata(SelfReferencing::class);
+        $reflector = new ReflectionClass(ObjectMetadata::class);
 
         self::assertSame(SelfReferencing::class, $metadata->className);
         self::assertTrue($reflector->isUninitializedLazyObject($metadata));
@@ -42,15 +42,15 @@ class DocumentMetadataStoreTest extends TestCase
 
     public function testSelfReferencingClass(): void
     {
-        $store = new DocumentMetadataStore();
-        $metadata = $store->getMetadata(SelfReferencing::class);
+        $registry = new MetadataRegistry();
+        $metadata = $registry->getMetadata(SelfReferencing::class);
 
         $type = $metadata->fields['parent']->type;
         self::assertInstanceOf(Nullable::class, $type);
-        self::assertInstanceOf(Document::class, $type->type);
+        self::assertInstanceOf(ObjectCodec::class, $type->type);
         self::assertSame($metadata, $type->type->metadata);
 
-        $object = (new Document($metadata))->decode(BSONDocument::fromPHP([
+        $object = (new ObjectCodec($metadata))->decode(BSONDocument::fromPHP([
             '_id' => 1,
             'parent' => ['_id' => 2],
         ]));
@@ -59,30 +59,30 @@ class DocumentMetadataStoreTest extends TestCase
 
     public function testCyclicClassesAreConnectedOnceLoaded(): void
     {
-        $store = new DocumentMetadataStore();
+        $registry = new MetadataRegistry();
 
-        self::assertArrayHasKey('b', $store->getMetadata(CycleA::class)->fields);
-        self::assertSame([CycleB::class, CycleB::class], $this->getLinkedClasses($store, CycleA::class));
-        self::assertSame([], $this->getLinkedClasses($store, CycleB::class));
+        self::assertArrayHasKey('b', $registry->getMetadata(CycleA::class)->fields);
+        self::assertSame([CycleB::class, CycleB::class], $this->getLinkedClasses($registry, CycleA::class));
+        self::assertSame([], $this->getLinkedClasses($registry, CycleB::class));
 
-        self::assertArrayHasKey('a', $store->getMetadata(CycleB::class)->fields);
-        self::assertSame([CycleA::class], $this->getLinkedClasses($store, CycleB::class));
+        self::assertArrayHasKey('a', $registry->getMetadata(CycleB::class)->fields);
+        self::assertSame([CycleA::class], $this->getLinkedClasses($registry, CycleB::class));
     }
 
     public function testUnmappedClass(): void
     {
-        $store = new DocumentMetadataStore();
+        $registry = new MetadataRegistry();
 
-        self::assertNull($store->tryGetMetadata(stdClass::class));
-        self::assertFalse($store->hasMetadata(stdClass::class));
+        self::assertNull($registry->tryGetMetadata(stdClass::class));
+        self::assertFalse($registry->hasMetadata(stdClass::class));
 
         $this->expectException(UnmappedClass::class);
-        $store->getMetadata(stdClass::class);
+        $registry->getMetadata(stdClass::class);
     }
 
     public function testMappingErrorsAreThrownOnEveryAccess(): void
     {
-        $metadata = (new DocumentMetadataStore())->getMetadata(DocumentWithoutId::class);
+        $metadata = (new MetadataRegistry())->getMetadata(DocumentWithoutId::class);
 
         for ($i = 0; $i < 2; $i++) {
             try {
@@ -95,9 +95,9 @@ class DocumentMetadataStoreTest extends TestCase
     }
 
     /** @return list<string> */
-    private function getLinkedClasses(DocumentMetadataStore $store, string $className): array
+    private function getLinkedClasses(MetadataRegistry $registry, string $className): array
     {
-        $graph = (new ReflectionProperty($store, 'graph'))->getValue($store);
+        $graph = (new ReflectionProperty($registry, 'graph'))->getValue($registry);
         self::assertInstanceOf(Graph::class, $graph);
 
         return array_map(

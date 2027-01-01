@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Alcaeus\Metadata\Type;
 
-use Alcaeus\Metadata\DocumentMetadataStore;
+use Alcaeus\Metadata\MetadataRegistry;
 use BackedEnum;
 use DateTime as NativeDateTime;
 use DateTimeImmutable;
@@ -26,17 +26,17 @@ use function usort;
 final class TypeGuesser
 {
     /** @return Type<*, *> */
-    public static function guessType(TypeInfo $type, DocumentMetadataStore $store): Type
+    public static function guessType(TypeInfo $type, MetadataRegistry $registry): Type
     {
         return match (true) {
             // NullableType extends UnionType, so it has to be matched first
-            $type instanceof TypeInfo\NullableType => new Nullable(static::guessType($type->getWrappedType(), $store)),
-            $type instanceof TypeInfo\UnionType => static::createUnionType($store, $type),
+            $type instanceof TypeInfo\NullableType => new Nullable(static::guessType($type->getWrappedType(), $registry)),
+            $type instanceof TypeInfo\UnionType => static::createUnionType($registry, $type),
             $type instanceof TypeInfo\IntersectionType =>
                 throw new InvalidArgumentException('Intersection types are not supported'),
-            $type instanceof TypeInfo\ObjectType => static::createObjectType($type, $store),
-            $type instanceof TypeInfo\BuiltinType => static::createBuiltinType($type, $store),
-            $type instanceof TypeInfo\CollectionType => static::createCollectionType($type, $store),
+            $type instanceof TypeInfo\ObjectType => static::createObjectType($type, $registry),
+            $type instanceof TypeInfo\BuiltinType => static::createBuiltinType($type, $registry),
+            $type instanceof TypeInfo\CollectionType => static::createCollectionType($type, $registry),
             default => new Raw(),
         };
     }
@@ -46,11 +46,11 @@ final class TypeGuesser
      *
      * @return Type<*, *>
      */
-    private static function createBuiltinType(TypeInfo\BuiltinType $type, DocumentMetadataStore $store): Type
+    private static function createBuiltinType(TypeInfo\BuiltinType $type, MetadataRegistry $registry): Type
     {
         return match ($type->getTypeIdentifier()) {
             TypeIdentifier::ARRAY => new Hash(new Raw()),
-            TypeIdentifier::OBJECT => new ObjectType(),
+            TypeIdentifier::OBJECT => new PlainObject(),
             TypeIdentifier::BOOL => new BoolType(),
             TypeIdentifier::FLOAT => new FloatType(),
             TypeIdentifier::INT => new IntType(),
@@ -66,9 +66,9 @@ final class TypeGuesser
      *
      * @return Type<*, *>
      */
-    private static function createCollectionType(TypeInfo\CollectionType $type, DocumentMetadataStore $store): Type
+    private static function createCollectionType(TypeInfo\CollectionType $type, MetadataRegistry $registry): Type
     {
-        $nestedType = static::guessType($type->getCollectionValueType(), $store);
+        $nestedType = static::guessType($type->getCollectionValueType(), $registry);
 
         return $type->isList()
             ? new PackedArray($nestedType)
@@ -80,7 +80,7 @@ final class TypeGuesser
      *
      * @return Type<*, *>
      */
-    private static function createObjectType(TypeInfo\ObjectType $type, DocumentMetadataStore $store): Type
+    private static function createObjectType(TypeInfo\ObjectType $type, MetadataRegistry $registry): Type
     {
         $className = $type->getClassName();
         if (! class_exists($className) && ! interface_exists($className)) {
@@ -108,19 +108,19 @@ final class TypeGuesser
             return new Enum($className);
         }
 
-        $documentMetadata = $store->tryGetMetadata($className);
-        if ($documentMetadata !== null) {
-            return new Document($documentMetadata);
+        $objectMetadata = $registry->tryGetMetadata($className);
+        if ($objectMetadata !== null) {
+            return new ObjectCodec($objectMetadata);
         }
 
-        return new ObjectType($className);
+        return new PlainObject($className);
     }
 
     /** @param TypeInfo\UnionType<TypeInfo> $type */
-    private static function createUnionType(DocumentMetadataStore $store, TypeInfo\UnionType $type): Union
+    private static function createUnionType(MetadataRegistry $registry, TypeInfo\UnionType $type): Union
     {
         $types = array_map(
-            static fn (TypeInfo $innerType) => static::guessType($innerType, $store),
+            static fn (TypeInfo $innerType) => static::guessType($innerType, $registry),
             $type->getTypes(),
         );
 

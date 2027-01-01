@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Alcaeus\Metadata\Type\Reference;
 
-use Alcaeus\Metadata\CollectionMetadata;
-use Alcaeus\Metadata\DocumentMetadata;
 use Alcaeus\Metadata\Exception\Reference\MissingIdentifier;
+use Alcaeus\Metadata\ObjectMetadata;
 use Alcaeus\Metadata\Reference\ReferenceResolver;
-use Alcaeus\Metadata\Type\HasDocumentMetadata;
+use Alcaeus\Metadata\StoreMetadata;
+use Alcaeus\Metadata\Type\HasObjectMetadata;
 use Alcaeus\Metadata\Type\Type;
 use MongoDB\Codec\DecodeIfSupported;
 use MongoDB\Codec\EncodeIfSupported;
@@ -19,22 +19,22 @@ use MongoDB\Exception\UnsupportedValueException;
  * @template DocumentType of object
  * @template-implements Type<BSONType, DocumentType>
  */
-abstract class Reference implements Type, HasDocumentMetadata
+abstract class Reference implements Type, HasObjectMetadata
 {
     /** @use DecodeIfSupported<BSONType, DocumentType> */
     use DecodeIfSupported;
     /** @use EncodeIfSupported<BSONType, DocumentType> */
     use EncodeIfSupported;
 
-    /** @var DocumentMetadata<object> */
-    public private(set) DocumentMetadata $metadata;
+    /** @var ObjectMetadata<object> */
+    public private(set) ObjectMetadata $metadata;
 
-    /** @param CollectionMetadata<DocumentType> $collection */
+    /** @param StoreMetadata<DocumentType> $store */
     public function __construct(
-        public readonly CollectionMetadata $collection,
+        public readonly StoreMetadata $store,
         private readonly ReferenceResolver $resolver,
     ) {
-        $this->metadata = $collection->documentMetadata;
+        $this->metadata = $store->objectMetadata;
     }
 
     public function canEncode(mixed $value): bool
@@ -50,7 +50,7 @@ abstract class Reference implements Type, HasDocumentMetadata
     protected function getReference(mixed $identifier): object
     {
         // The resolver may read from another kind of storage, so it gets the PHP value
-        return $this->resolver->getReference($this->collection, $this->metadata->identifier->type->decode($identifier));
+        return $this->resolver->getReference($this->store, $this->metadata->identifier->type->decode($identifier));
     }
 
     /** Returns the identifier of the object as stored in the database, without loading the object */

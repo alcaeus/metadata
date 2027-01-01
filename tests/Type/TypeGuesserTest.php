@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 namespace Alcaeus\Tests\Metadata\Type;
 
-use Alcaeus\Metadata\DocumentMetadataStore;
+use Alcaeus\Metadata\MetadataRegistry;
 use Alcaeus\Metadata\Type\BoolType;
 use Alcaeus\Metadata\Type\DateTime;
-use Alcaeus\Metadata\Type\Document;
 use Alcaeus\Metadata\Type\Enum;
 use Alcaeus\Metadata\Type\FloatType;
 use Alcaeus\Metadata\Type\Hash;
 use Alcaeus\Metadata\Type\IntType;
 use Alcaeus\Metadata\Type\Nullable;
+use Alcaeus\Metadata\Type\ObjectCodec;
 use Alcaeus\Metadata\Type\ObjectId;
-use Alcaeus\Metadata\Type\ObjectType;
 use Alcaeus\Metadata\Type\PackedArray;
+use Alcaeus\Metadata\Type\PlainObject;
 use Alcaeus\Metadata\Type\Raw;
 use Alcaeus\Metadata\Type\StringType;
 use Alcaeus\Metadata\Type\Type;
@@ -44,7 +44,7 @@ class TypeGuesserTest extends TestCase
     {
         self::assertEquals(
             $expectedType,
-            TypeGuesser::guessType($type, new DocumentMetadataStore()),
+            TypeGuesser::guessType($type, new MetadataRegistry()),
         );
     }
 
@@ -71,12 +71,12 @@ class TypeGuesserTest extends TestCase
         ];
 
         yield 'Object without type' => [
-            new ObjectType(),
+            new PlainObject(),
             TypeInfo::object(),
         ];
 
         yield 'Object with class name' => [
-            new ObjectType(TestClass::class),
+            new PlainObject(TestClass::class),
             TypeInfo::object(TestClass::class),
         ];
 
@@ -101,18 +101,18 @@ class TypeGuesserTest extends TestCase
         ];
 
         yield 'List with value type specified' => [
-            new PackedArray(new ObjectType(TestClass::class)),
+            new PackedArray(new PlainObject(TestClass::class)),
             TypeInfo::list(TypeInfo::object(TestClass::class)),
         ];
 
         yield 'Hash with value type specified' => [
-            new Hash(new ObjectType(TestClass::class)),
+            new Hash(new PlainObject(TestClass::class)),
             TypeInfo::array(TypeInfo::object(TestClass::class)),
         ];
 
         yield 'Union type' => [
             new Union(
-                new ObjectType(TestClass::class),
+                new PlainObject(TestClass::class),
                 new DateTime(),
             ),
             TypeInfo::union(TypeInfo::object(TestClass::class), TypeInfo::object(DateTimeImmutable::class)),
@@ -138,10 +138,10 @@ class TypeGuesserTest extends TestCase
             TypeInfo::object(BSONObjectId::class),
         ];
 
-        $metadataStore = new DocumentMetadataStore();
+        $registry = new MetadataRegistry();
 
         yield 'Mapped document' => [
-            new Document($metadataStore->getMetadata(TestDocument::class)),
+            new ObjectCodec($registry->getMetadata(TestDocument::class)),
             TypeInfo::object(TestDocument::class),
         ];
     }
@@ -149,7 +149,7 @@ class TypeGuesserTest extends TestCase
     public function testUnitEnumsAreNotSupported(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        TypeGuesser::guessType(TypeInfo::enum(UnitSuit::class), new DocumentMetadataStore());
+        TypeGuesser::guessType(TypeInfo::enum(UnitSuit::class), new MetadataRegistry());
     }
 
     public function testIntersectionTypesAreNotSupported(): void
@@ -160,7 +160,7 @@ class TypeGuesserTest extends TestCase
                 TypeInfo::object(TestClass::class),
                 TypeInfo::object(Stringable::class),
             ),
-            new DocumentMetadataStore(),
+            new MetadataRegistry(),
         );
     }
 
@@ -169,6 +169,6 @@ class TypeGuesserTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Class "MissingClass" does not exist.');
 
-        TypeGuesser::guessType(TypeInfo::object('MissingClass'), new DocumentMetadataStore());
+        TypeGuesser::guessType(TypeInfo::object('MissingClass'), new MetadataRegistry());
     }
 }

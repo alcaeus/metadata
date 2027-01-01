@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Alcaeus\Metadata\Loader;
 
-use Alcaeus\Metadata\Attribute\Document;
-use Alcaeus\Metadata\DocumentMetadata;
-use Alcaeus\Metadata\DocumentMetadataStore;
+use Alcaeus\Metadata\Attribute\MappedObject;
 use Alcaeus\Metadata\Exception\Loader\UnmappedClass;
+use Alcaeus\Metadata\MetadataRegistry;
+use Alcaeus\Metadata\ObjectMetadata;
 use ReflectionAttribute;
 use ReflectionClass;
 
@@ -18,27 +18,27 @@ final class AttributeLoader implements Loader
     /** @param class-string $className */
     public function isMapped(string $className): bool
     {
-        return (bool) new ReflectionClass($className)->getAttributes(Document::class, ReflectionAttribute::IS_INSTANCEOF);
+        return (bool) new ReflectionClass($className)->getAttributes(MappedObject::class, ReflectionAttribute::IS_INSTANCEOF);
     }
 
     /**
      * @param class-string<T> $className
      *
-     * @return DocumentMetadata<T>
+     * @return ObjectMetadata<T>
      *
      * @template T of object
      */
-    public function load(string $className, DocumentMetadataStore $store): DocumentMetadata
+    public function load(string $className, MetadataRegistry $registry): ObjectMetadata
     {
         $reflectionClass = new ReflectionClass($className);
-        $attributes = $reflectionClass->getAttributes(Document::class, ReflectionAttribute::IS_INSTANCEOF);
+        $attributes = $reflectionClass->getAttributes(MappedObject::class, ReflectionAttribute::IS_INSTANCEOF);
         if (! $attributes) {
             throw new UnmappedClass($className);
         }
 
-        $documentAttribute = $attributes[0]->newInstance();
-        assert($documentAttribute instanceof Document);
+        $objectAttribute = $attributes[0]->newInstance();
+        assert($objectAttribute instanceof MappedObject);
 
-        return $documentAttribute->createMetadata($reflectionClass, $store);
+        return $objectAttribute->createMetadata($reflectionClass, $registry);
     }
 }

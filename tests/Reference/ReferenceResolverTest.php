@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Alcaeus\Tests\Metadata\Reference;
 
-use Alcaeus\Metadata\DocumentMetadataStore;
-use Alcaeus\Metadata\Type\Document;
+use Alcaeus\Metadata\MetadataRegistry;
+use Alcaeus\Metadata\Type\ObjectCodec;
 use Alcaeus\Tests\Metadata\Fixtures\Author;
 use Alcaeus\Tests\Metadata\Fixtures\IdentityMapReferenceResolver;
 use MongoDB\BSON\Document as BSONDocument;
@@ -16,7 +16,7 @@ use function serialize;
 use function unserialize;
 
 /** Tests what a resolver can build on top of this library */
-#[CoversClass(Document::class)]
+#[CoversClass(ObjectCodec::class)]
 class ReferenceResolverTest extends TestCase
 {
     private const DOCUMENTS = [
@@ -53,8 +53,8 @@ class ReferenceResolverTest extends TestCase
 
     private function decodeAuthor(IdentityMapReferenceResolver $resolver): Author
     {
-        $store = new DocumentMetadataStore(referenceResolver: $resolver);
+        $registry = new MetadataRegistry(referenceResolver: $resolver);
 
-        return (new Document($store->getMetadata(Author::class)))->decode(BSONDocument::fromPHP(self::DOCUMENTS[1]));
+        return (new ObjectCodec($registry->getMetadata(Author::class)))->decode(BSONDocument::fromPHP(self::DOCUMENTS[1]));
     }
 }

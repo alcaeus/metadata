@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Alcaeus\Metadata\Attribute;
 
-use Alcaeus\Metadata\CollectionMetadata;
-use Alcaeus\Metadata\DocumentMetadataStore;
 use Alcaeus\Metadata\FieldMetadata;
+use Alcaeus\Metadata\MetadataRegistry;
 use Alcaeus\Metadata\Reference\ReferenceResolver;
+use Alcaeus\Metadata\StoreMetadata;
 use Alcaeus\Metadata\Type\Hash;
 use Alcaeus\Metadata\Type\Nullable;
 use Alcaeus\Metadata\Type\PackedArray;
@@ -23,26 +23,26 @@ use function sprintf;
 abstract class Reference extends Field
 {
     public function __construct(
-        public readonly string $collection,
+        public readonly string $store,
         ?string $fieldName = null,
     ) {
         parent::__construct($fieldName);
     }
 
     /**
-     * @param CollectionMetadata<object> $collection
+     * @param StoreMetadata<object> $store
      *
      * @return ReferenceType<*, object>
      */
-    abstract protected function createReferenceType(CollectionMetadata $collection, ReferenceResolver $resolver): ReferenceType;
+    abstract protected function createReferenceType(StoreMetadata $store, ReferenceResolver $resolver): ReferenceType;
 
     /** @return FieldMetadata<Type<*, *>> */
-    public function createMetadata(ReflectionProperty $reflectionProperty, DocumentMetadataStore $store): FieldMetadata
+    public function createMetadata(ReflectionProperty $reflectionProperty, MetadataRegistry $registry): FieldMetadata
     {
         return new FieldMetadata(
             property: $reflectionProperty,
             fieldName: $this->fieldName ?? $reflectionProperty->name,
-            type: $this->createType($this->getTypeResolver()->resolve($reflectionProperty), $reflectionProperty, $store),
+            type: $this->createType($this->getTypeResolver()->resolve($reflectionProperty), $reflectionProperty, $registry),
         );
     }
 
@@ -51,15 +51,15 @@ abstract class Reference extends Field
      *
      * @return Type<*, *>
      */
-    private function createType(TypeInfo $type, ReflectionProperty $property, DocumentMetadataStore $store): Type
+    private function createType(TypeInfo $type, ReflectionProperty $property, MetadataRegistry $registry): Type
     {
         // NullableType extends UnionType, so it has to be matched first
         if ($type instanceof TypeInfo\NullableType) {
-            return new Nullable($this->createType($type->getWrappedType(), $property, $store));
+            return new Nullable($this->createType($type->getWrappedType(), $property, $registry));
         }
 
         if ($type instanceof TypeInfo\CollectionType && $type->getWrappedType()->isIdentifiedBy(TypeIdentifier::ARRAY)) {
-            $itemType = $this->createType($type->getCollectionValueType(), $property, $store);
+            $itemType = $this->createType($type->getCollectionValueType(), $property, $registry);
 
             return $type->isList() ? new PackedArray($itemType) : new Hash($itemType);
         }
@@ -67,14 +67,14 @@ abstract class Reference extends Field
         if ($type instanceof TypeInfo\ObjectType) {
             /** @var class-string $className */
             $className = $type->getClassName();
-            $metadata = $store->tryGetMetadata($className);
+            $metadata = $registry->tryGetMetadata($className);
             if ($metadata !== null) {
-                return $this->createReferenceType(new CollectionMetadata($this->collection, $metadata), $store->referenceResolver);
+                return $this->createReferenceType(new StoreMetadata($this->store, $metadata), $registry->referenceResolver);
             }
         }
 
         throw new InvalidArgumentException(sprintf(
-            'Cannot reference type "%s" of property "%s::$%s": only mapped documents, optionally nullable or in an array, can be referenced.',
+            'Cannot reference type "%s" of property "%s::$%s": only mapped objects, optionally nullable or in an array, can be referenced.',
             $type,
             $property->class,
             $property->name,

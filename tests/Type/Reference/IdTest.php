@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Alcaeus\Metadata\Tests\Type\Reference;
 
-use Alcaeus\Metadata\CollectionMetadata;
-use Alcaeus\Metadata\DocumentMetadataStore;
 use Alcaeus\Metadata\Exception\Reference\MissingIdentifier;
+use Alcaeus\Metadata\MetadataRegistry;
 use Alcaeus\Metadata\Reference\ReferenceResolver;
 use Alcaeus\Metadata\Reference\UnresolvableReferenceResolver;
+use Alcaeus\Metadata\StoreMetadata;
 use Alcaeus\Metadata\Type\Reference\Id;
 use Alcaeus\Metadata\Type\Reference\Reference;
 use Alcaeus\Tests\Metadata\Fixtures\Author;
@@ -48,9 +48,9 @@ class IdTest extends TestCase
             ->with(self::anything(), self::identicalTo(5))
             ->willReturn(new Author());
 
-        $metadata = (new DocumentMetadataStore())->getMetadata(Author::class);
+        $metadata = (new MetadataRegistry())->getMetadata(Author::class);
 
-        (new Id(new CollectionMetadata('authors', $metadata), $resolver))->decode('5');
+        (new Id(new StoreMetadata('authors', $metadata), $resolver))->decode('5');
     }
 
     public function testEncodingDoesNotLoadTheObject(): void
@@ -89,8 +89,8 @@ class IdTest extends TestCase
     /** @param class-string $className */
     private function createType(string $className): Id
     {
-        $metadata = (new DocumentMetadataStore())->getMetadata($className);
+        $metadata = (new MetadataRegistry())->getMetadata($className);
 
-        return new Id(new CollectionMetadata('authors', $metadata), new UnresolvableReferenceResolver());
+        return new Id(new StoreMetadata('authors', $metadata), new UnresolvableReferenceResolver());
     }
 }
