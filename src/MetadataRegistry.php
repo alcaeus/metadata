@@ -10,14 +10,14 @@ use Alcaeus\Metadata\Loader\AttributeLoader;
 use Alcaeus\Metadata\Loader\Loader;
 use Alcaeus\Metadata\Reference\ReferenceResolver;
 use Alcaeus\Metadata\Reference\UnresolvableReferenceResolver;
-use Alcaeus\Metadata\Type\HasObjectMetadata;
-use Alcaeus\Metadata\Type\Type;
-use Alcaeus\Metadata\Type\WrappingType;
 use ReflectionClass;
+use Symfony\Component\TypeInfo\Type;
+
+use function class_exists;
 
 final readonly class MetadataRegistry
 {
-    /** @var Graph<ObjectMetadata<object>, FieldMetadata<Type<*, *>>> $graph */
+    /** @var Graph<ObjectMetadata<object>, FieldMetadata> $graph */
     private Graph $graph;
 
     public function __construct(
@@ -116,26 +116,33 @@ final readonly class MetadataRegistry
         }
     }
 
-    /**
-     * @param Type<*, *> $type
-     *
-     * @return iterable<class-string>
-     */
+    /** @return iterable<class-string> */
     private function getLinkedClasses(Type $type): iterable
     {
-        if ($type instanceof HasObjectMetadata) {
-            yield $type->metadata->className;
-        }
+        $types = match (true) {
+            $type instanceof Type\NullableType => [$type->getWrappedType()],
+            $type instanceof Type\UnionType => $type->getTypes(),
+            $type instanceof Type\CollectionType => [$type->getCollectionValueType()],
+            default => [],
+        };
 
-        if (! $type instanceof WrappingType) {
-            return;
-        }
-
-        foreach ($type->getWrappedTypes() as $wrappedType) {
-            foreach ($this->getLinkedClasses($wrappedType) as $linkedClass) {
+        foreach ($types as $innerType) {
+            foreach ($this->getLinkedClasses($innerType) as $linkedClass) {
                 yield $linkedClass;
             }
         }
+
+        if (! $type instanceof Type\ObjectType) {
+            return;
+        }
+
+        /** @var class-string $className */
+        $className = $type->getClassName();
+        if (! class_exists($className) || ! $this->loader->isMapped($className)) {
+            return;
+        }
+
+        yield $className;
     }
 
     /**

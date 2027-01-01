@@ -5,42 +5,46 @@ declare(strict_types=1);
 namespace Alcaeus\Metadata\Attribute;
 
 use Alcaeus\Metadata\FieldMetadata;
-use Alcaeus\Metadata\MetadataRegistry;
-use Alcaeus\Metadata\Type\Type;
-use Alcaeus\Metadata\Type\TypeGuesser;
 use Attribute;
 use ReflectionProperty;
+use Symfony\Component\TypeInfo\Type;
+use Symfony\Component\TypeInfo\TypeContext\TypeContextFactory;
+use Symfony\Component\TypeInfo\TypeResolver\StringTypeResolver;
 use Symfony\Component\TypeInfo\TypeResolver\TypeResolver;
+
+use function is_string;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
 class Field
 {
     private static TypeResolver $typeResolver;
 
-    /** @param Type<*, *>|null $type */
+    /** @param Type|string|null $type Replaces the type of the property, e.g. "list<string>" */
     public function __construct(
         public readonly ?string $fieldName = null,
-        public readonly ?Type $type = null,
+        public readonly Type|string|null $type = null,
     ) {
     }
 
-    /** @return FieldMetadata<Type<*, *>> */
-    public function createMetadata(ReflectionProperty $reflectionProperty, MetadataRegistry $registry): FieldMetadata
+    public function createMetadata(ReflectionProperty $reflectionProperty): FieldMetadata
     {
         return new FieldMetadata(
             property: $reflectionProperty,
             fieldName: $this->fieldName ?? $reflectionProperty->name,
-            type: $this->type ?? $this->guessType($reflectionProperty, $registry),
+            type: $this->resolveType($reflectionProperty),
         );
     }
 
-    /** @return Type<*, *> */
-    protected function guessType(ReflectionProperty $reflectionProperty, MetadataRegistry $registry): Type
+    protected function resolveType(ReflectionProperty $reflectionProperty): Type
     {
-        return TypeGuesser::guessType(
-            $this->getTypeResolver()->resolve($reflectionProperty),
-            $registry,
-        );
+        if (is_string($this->type)) {
+            return new StringTypeResolver()->resolve(
+                $this->type,
+                new TypeContextFactory()->createFromReflection($reflectionProperty),
+            );
+        }
+
+        return $this->type ?? $this->getTypeResolver()->resolve($reflectionProperty);
     }
 
     protected function getTypeResolver(): TypeResolver

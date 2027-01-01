@@ -6,121 +6,67 @@ namespace Alcaeus\Tests\Metadata\Attribute;
 
 use Alcaeus\Metadata\Attribute\Field;
 use Alcaeus\Metadata\FieldMetadata;
-use Alcaeus\Metadata\MetadataRegistry;
-use Alcaeus\Metadata\Type\DateTime;
-use Alcaeus\Metadata\Type\Hash;
-use Alcaeus\Metadata\Type\Nullable;
-use Alcaeus\Metadata\Type\PackedArray;
-use Alcaeus\Metadata\Type\StringType;
-use Alcaeus\Metadata\Type\Union;
 use Alcaeus\Tests\Metadata\Attribute\Fixtures\TestDocument;
+use DateTime;
+use DateTimeImmutable;
+use Generator;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
+use Symfony\Component\TypeInfo\Type;
 
 #[CoversClass(Field::class)]
 class FieldTest extends TestCase
 {
-    private MetadataRegistry $registry;
-
-    protected function setUp(): void
-    {
-        $this->registry = new MetadataRegistry();
-    }
-
     public function testBasicField(): void
     {
-        $reflectionProperty = new ReflectionProperty(TestDocument::class, 'field');
-        $field = new Field();
-
-        $metadata = $field->createMetadata($reflectionProperty, $this->registry);
+        $metadata = (new Field())->createMetadata(new ReflectionProperty(TestDocument::class, 'field'));
 
         self::assertInstanceOf(FieldMetadata::class, $metadata);
         self::assertSame('field', $metadata->propertyName);
         self::assertSame('field', $metadata->fieldName);
-        self::assertInstanceOf(StringType::class, $metadata->type);
+        self::assertEquals(Type::string(), $metadata->type);
     }
 
     public function testFieldWithDifferentFieldName(): void
     {
         $reflectionProperty = new ReflectionProperty(TestDocument::class, 'renamedField');
-        $field = new Field(fieldName: 'custom_name');
+        $metadata = (new Field(fieldName: 'custom_name'))->createMetadata($reflectionProperty);
 
-        $metadata = $field->createMetadata($reflectionProperty, $this->registry);
-
-        self::assertInstanceOf(FieldMetadata::class, $metadata);
         self::assertSame('renamedField', $metadata->propertyName);
         self::assertSame('custom_name', $metadata->fieldName);
-        self::assertInstanceOf(StringType::class, $metadata->type);
     }
 
-    public function testFieldWithExplicitType(): void
+    #[DataProvider('provideExplicitTypes')]
+    public function testFieldWithExplicitType(Type $expected, Type|string $type): void
     {
-        $reflectionProperty = new ReflectionProperty(TestDocument::class, 'typedDateTimeImmutableField');
-        $field = new Field(type: new DateTime());
+        $metadata = (new Field(type: $type))->createMetadata(new ReflectionProperty(TestDocument::class, 'field'));
 
-        $metadata = $field->createMetadata($reflectionProperty, $this->registry);
-
-        self::assertInstanceOf(FieldMetadata::class, $metadata);
-        self::assertInstanceOf(DateTime::class, $metadata->type);
+        self::assertEquals($expected, $metadata->type);
     }
 
-    public function testTypeGuessingForDateTimeField(): void
+    public static function provideExplicitTypes(): Generator
     {
-        $reflectionProperty = new ReflectionProperty(TestDocument::class, 'guessedDateTimeField');
-        $field = new Field();
-
-        $metadata = $field->createMetadata($reflectionProperty, $this->registry);
-
-        self::assertInstanceOf(FieldMetadata::class, $metadata);
-        self::assertInstanceOf(DateTime::class, $metadata->type);
+        yield 'type' => [Type::int(), Type::int()];
+        yield 'string' => [Type::list(Type::string()), 'list<string>'];
+        yield 'class name' => [Type::nullable(Type::object(TestDocument::class)), 'TestDocument|null'];
     }
 
-    public function testTypeGuessingForNullableDateTimeField(): void
+    #[DataProvider('provideProperties')]
+    public function testTypeOfProperty(string $property, Type $expected): void
     {
-        $reflectionProperty = new ReflectionProperty(TestDocument::class, 'nullableDateTimeField');
-        $field = new Field();
+        $metadata = (new Field())->createMetadata(new ReflectionProperty(TestDocument::class, $property));
 
-        $metadata = $field->createMetadata($reflectionProperty, $this->registry);
-
-        self::assertInstanceOf(FieldMetadata::class, $metadata);
-        self::assertInstanceOf(Nullable::class, $metadata->type);
-        self::assertInstanceOf(DateTime::class, $metadata->type->type);
+        self::assertEquals($expected, $metadata->type);
     }
 
-    public function testTypeGuessingForUnionTypeFieldReturnsNull(): void
+    public static function provideProperties(): Generator
     {
-        $reflectionProperty = new ReflectionProperty(TestDocument::class, 'unionTypedField');
-        $field = new Field();
-
-        $metadata = $field->createMetadata($reflectionProperty, $this->registry);
-
-        self::assertInstanceOf(FieldMetadata::class, $metadata);
-        self::assertInstanceOf(Union::class, $metadata->type);
-        self::assertCount(2, $metadata->type->types);
-        self::assertInstanceOf(DateTime::class, $metadata->type->types[0]);
-        self::assertInstanceOf(DateTime::class, $metadata->type->types[1]);
-    }
-
-    public function testTypeGuessingForArrayFieldWithoutPHPDoc(): void
-    {
-        $reflectionProperty = new ReflectionProperty(TestDocument::class, 'arrayFieldWithoutPHPDoc');
-        $field = new Field();
-
-        $metadata = $field->createMetadata($reflectionProperty, $this->registry);
-
-        self::assertInstanceOf(FieldMetadata::class, $metadata);
-        self::assertInstanceOf(Hash::class, $metadata->type);
-    }
-
-    public function testTypeGuessingForArrayFieldWithPHPDocAsListOfStrings(): void
-    {
-        $reflectionProperty = new ReflectionProperty(TestDocument::class, 'arrayFieldWithPHPDocAsListOfStrings');
-        $field = new Field();
-
-        $metadata = $field->createMetadata($reflectionProperty, $this->registry);
-
-        self::assertInstanceOf(FieldMetadata::class, $metadata);
-        self::assertInstanceOf(PackedArray::class, $metadata->type);
+        yield 'date' => ['guessedDateTimeField', Type::object(DateTime::class)];
+        yield 'nullable date' => ['nullableDateTimeField', Type::nullable(Type::object(DateTime::class))];
+        yield 'union' => ['unionTypedField', Type::union(Type::object(DateTime::class), Type::object(DateTimeImmutable::class))];
+        yield 'array' => ['arrayFieldWithoutPHPDoc', Type::array()];
+        yield 'list' => ['arrayFieldWithPHPDocAsListOfStrings', Type::list(Type::string())];
     }
 }

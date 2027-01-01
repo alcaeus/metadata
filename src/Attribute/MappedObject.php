@@ -46,7 +46,9 @@ final class MappedObject
             $fieldAttribute = $attributes[0]->newInstance();
             assert($fieldAttribute instanceof Field);
 
-            $fields[$reflectionProperty->name] = $fieldAttribute->createMetadata($reflectionProperty, $registry);
+            $fields[$reflectionProperty->name] = $fieldAttribute instanceof Reference
+                ? $fieldAttribute->createReferenceMetadata($reflectionProperty, $registry)
+                : $fieldAttribute->createMetadata($reflectionProperty);
 
             if (! $fieldAttribute instanceof Id) {
                 continue;

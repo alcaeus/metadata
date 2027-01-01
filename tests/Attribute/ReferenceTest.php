@@ -6,14 +6,11 @@ namespace Alcaeus\Metadata\Tests\Attribute;
 
 use Alcaeus\Metadata\Attribute\DbReference;
 use Alcaeus\Metadata\Attribute\IdReference;
+use Alcaeus\Metadata\Attribute\MappedObject;
 use Alcaeus\Metadata\Attribute\Reference;
 use Alcaeus\Metadata\MetadataRegistry;
-use Alcaeus\Metadata\Type\Hash;
-use Alcaeus\Metadata\Type\Nullable;
-use Alcaeus\Metadata\Type\PackedArray;
-use Alcaeus\Metadata\Type\Reference\DbRef;
-use Alcaeus\Metadata\Type\Reference\Id;
-use Alcaeus\Metadata\Type\Type;
+use Alcaeus\Metadata\MongoDB\DbReferenceType;
+use Alcaeus\Metadata\Type\ReferenceType;
 use Alcaeus\Tests\Metadata\Fixtures\Author;
 use Alcaeus\Tests\Metadata\Fixtures\ObjectCollectionReference;
 use Alcaeus\Tests\Metadata\Fixtures\Post;
@@ -24,8 +21,11 @@ use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\TypeInfo\Type;
 
 #[CoversClass(Reference::class)]
+#[CoversClass(MappedObject::class)]
+#[CoversClass(ReferenceType::class)]
 #[CoversClass(IdReference::class)]
 #[CoversClass(DbReference::class)]
 class ReferenceTest extends TestCase
@@ -34,17 +34,14 @@ class ReferenceTest extends TestCase
     {
         $fields = (new MetadataRegistry())->getMetadata(Post::class)->fields;
 
-        $author = $fields['author']->type;
-        self::assertInstanceOf(Id::class, $author);
-        self::assertSame(Author::class, $author->metadata->className);
-        self::assertSame('authors', $author->store->storeName);
+        $idReference = new ReferenceType(Author::class, 'authors');
+        $dbReference = new DbReferenceType(Author::class, 'authors');
 
+        self::assertEquals($idReference, $fields['author']->type);
         self::assertSame('approvedBy', $fields['approver']->fieldName);
-        self::assertInstanceOf(DbRef::class, $this->unwrap($fields['approver']->type, Nullable::class));
-        self::assertInstanceOf(Id::class, $this->unwrap($fields['reviewers']->type, PackedArray::class));
-
-        $roles = $this->unwrap($this->unwrap($fields['roles']->type, Nullable::class), Hash::class);
-        self::assertInstanceOf(DbRef::class, $this->unwrap($roles, Nullable::class));
+        self::assertEquals(Type::nullable(new DbReferenceType(Author::class, 'admins')), $fields['approver']->type);
+        self::assertEquals(Type::list($idReference), $fields['reviewers']->type);
+        self::assertEquals(Type::nullable(Type::array(Type::nullable($dbReference))), $fields['roles']->type);
     }
 
     /** @param class-string $className */
@@ -66,18 +63,5 @@ class ReferenceTest extends TestCase
         yield 'unmapped class' => [UnmappedReference::class];
         yield 'union' => [UnionReference::class];
         yield 'collection object' => [ObjectCollectionReference::class];
-    }
-
-    /**
-     * @param Type<*, *> $type
-     * @param class-string<Nullable|PackedArray|Hash> $wrapper
-     *
-     * @return Type<*, *>
-     */
-    private function unwrap(Type $type, string $wrapper): Type
-    {
-        self::assertInstanceOf($wrapper, $type);
-
-        return $type->getWrappedTypes()[0];
     }
 }

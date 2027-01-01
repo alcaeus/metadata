@@ -7,14 +7,13 @@ namespace Alcaeus\Metadata\Tests;
 use Alcaeus\Metadata\FieldMetadata;
 use Alcaeus\Metadata\Metadata;
 use Alcaeus\Metadata\ObjectMetadata;
-use Alcaeus\Metadata\Type\Raw;
-use Alcaeus\Metadata\Type\Type;
 use Alcaeus\Tests\Metadata\Fixtures\TestDocumentA;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionProperty;
 use stdClass;
+use Symfony\Component\TypeInfo\Type;
 
 use function array_keys;
 
@@ -172,11 +171,11 @@ class ObjectMetadataTest extends TestCase
 
     public function testWithFieldsHavingTypes(): void
     {
-        $stubType = $this->createStub(Type::class);
+        $type = Type::string();
 
         // Create field with a type
         $typedProperty = new ReflectionProperty(TestDocumentA::class, 'name');
-        $typedField = new FieldMetadata($typedProperty, 'fullName', $stubType);
+        $typedField = new FieldMetadata($typedProperty, 'fullName', $type);
 
         $fields = [
             'id' => $this->identifierField,
@@ -189,8 +188,8 @@ class ObjectMetadataTest extends TestCase
             $fields,
         );
 
-        self::assertSame($stubType, $objectMetadata->fields['name']->type);
-        self::assertInstanceOf(Raw::class, $objectMetadata->fields['id']->type);
+        self::assertSame($type, $objectMetadata->fields['name']->type);
+        self::assertEquals(Type::mixed(), $objectMetadata->fields['id']->type);
     }
 
     public function testWithDifferentClassTypes(): void

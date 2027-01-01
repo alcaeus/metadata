@@ -8,13 +8,14 @@ use Alcaeus\Graph\Edge;
 use Alcaeus\Graph\Graph;
 use Alcaeus\Metadata\Exception\Loader\UnmappedClass;
 use Alcaeus\Metadata\MetadataRegistry;
+use Alcaeus\Metadata\MongoDB\MongoDBFormat;
+use Alcaeus\Metadata\MongoDB\ObjectCodec;
 use Alcaeus\Metadata\ObjectMetadata;
-use Alcaeus\Metadata\Type\Nullable;
-use Alcaeus\Metadata\Type\ObjectCodec;
 use Alcaeus\Tests\Metadata\Fixtures\CycleA;
 use Alcaeus\Tests\Metadata\Fixtures\CycleB;
 use Alcaeus\Tests\Metadata\Fixtures\DocumentWithoutId;
 use Alcaeus\Tests\Metadata\Fixtures\SelfReferencing;
+use Alcaeus\Tests\Metadata\Fixtures\UnmappedObjectField;
 use MongoDB\BSON\Document as BSONDocument;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -22,6 +23,7 @@ use ReflectionClass;
 use ReflectionProperty;
 use RuntimeException;
 use stdClass;
+use Symfony\Component\TypeInfo\Type;
 
 use function array_map;
 
@@ -40,17 +42,23 @@ class MetadataRegistryTest extends TestCase
         self::assertFalse($reflector->isUninitializedLazyObject($metadata));
     }
 
+    public function testOnlyMappedClassesAreLinked(): void
+    {
+        $registry = new MetadataRegistry();
+
+        self::assertArrayHasKey('at', $registry->getMetadata(UnmappedObjectField::class)->fields);
+        self::assertSame([], $this->getLinkedClasses($registry, UnmappedObjectField::class));
+    }
+
     public function testSelfReferencingClass(): void
     {
         $registry = new MetadataRegistry();
         $metadata = $registry->getMetadata(SelfReferencing::class);
 
         $type = $metadata->fields['parent']->type;
-        self::assertInstanceOf(Nullable::class, $type);
-        self::assertInstanceOf(ObjectCodec::class, $type->type);
-        self::assertSame($metadata, $type->type->metadata);
+        self::assertEquals(Type::nullable(Type::object(SelfReferencing::class)), $type);
 
-        $object = (new ObjectCodec($metadata))->decode(BSONDocument::fromPHP([
+        $object = (new ObjectCodec($metadata, new MongoDBFormat(), $registry))->decode(BSONDocument::fromPHP([
             '_id' => 1,
             'parent' => ['_id' => 2],
         ]));

@@ -73,7 +73,7 @@ representation.
 
 | Step | Where | Depends on the store |
 |---|---|---|
-| Describe the value, e.g. "nullable `DateTimeImmutable`" | `TypeGuesser`, kept in the metadata | No |
+| Describe the value, e.g. "nullable `DateTimeImmutable`" | `symfony/type-info`, kept in the metadata | No |
 | Pick the codec for that description | The format | Yes |
 
 ```php
@@ -88,7 +88,7 @@ interface Codec
 interface Format
 {
     /** @param Type $type a description of the value, not a codec */
-    public function codecFor(Type $type): Codec;
+    public function codecFor(Type $type, MetadataRegistry $registry): Codec;
 }
 ```
 
@@ -106,8 +106,8 @@ interface Format
 - **Unions:** which member matches depends on the stored representation, so ordering moves from `TypeGuesser` to the
   format. A format may reject unions it can't tell apart.
 
-For the description, try symfony/type-info's `Type` first, which the library already uses. References, embeddings and
-field options need something of our own either way.
+The description is symfony/type-info's `Type`, which already covers what is needed, so there is no `TypeGuesser`.
+References add `ReferenceType` to it. `codecFor()` also takes the `MetadataRegistry`, to find mapped classes.
 
 ### Loose in, strict out
 
@@ -168,8 +168,7 @@ One pull request each. The library is experimental and unpublished, so there is 
 - [x] **1. Loose in, strict out.** Apply the rules above to the current types. Independent of everything else.
 - [x] **2. Decoded identifiers.** Change what `ReferenceResolver` receives.
 - [x] **3. Renames.** Mechanical, no change in behaviour.
-- [ ] **4. Split types and codecs.** Own `Codec` and `Format` interfaces; `TypeGuesser` returns descriptions; the
-  current BSON behaviour becomes the MongoDB format. The largest step.
+- [x] **4. Split types and codecs.** Own `Codec` and `Format` interfaces; fields keep the property type; the current BSON behaviour becomes the MongoDB format. The largest step.
 - [ ] **5. Neutral mapping.** Stores defined in the registry, `#[Reference]`, and `_id`, `ObjectId` and DBRef in the
   MongoDB namespace. `#[Id]` becomes optional.
 - [ ] **6. JSON format.** Needs no server, and shows whether the design really is neutral.

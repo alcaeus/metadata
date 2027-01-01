@@ -6,18 +6,13 @@ namespace Alcaeus\Metadata\Attribute;
 
 use Alcaeus\Metadata\FieldMetadata;
 use Alcaeus\Metadata\MetadataRegistry;
-use Alcaeus\Metadata\Reference\ReferenceResolver;
-use Alcaeus\Metadata\StoreMetadata;
-use Alcaeus\Metadata\Type\Hash;
-use Alcaeus\Metadata\Type\Nullable;
-use Alcaeus\Metadata\Type\PackedArray;
-use Alcaeus\Metadata\Type\Reference\Reference as ReferenceType;
-use Alcaeus\Metadata\Type\Type;
+use Alcaeus\Metadata\Type\ReferenceType;
 use InvalidArgumentException;
 use ReflectionProperty;
-use Symfony\Component\TypeInfo\Type as TypeInfo;
+use Symfony\Component\TypeInfo\Type;
 use Symfony\Component\TypeInfo\TypeIdentifier;
 
+use function class_exists;
 use function sprintf;
 
 abstract class Reference extends Field
@@ -29,47 +24,36 @@ abstract class Reference extends Field
         parent::__construct($fieldName);
     }
 
-    /**
-     * @param StoreMetadata<object> $store
-     *
-     * @return ReferenceType<*, object>
-     */
-    abstract protected function createReferenceType(StoreMetadata $store, ReferenceResolver $resolver): ReferenceType;
+    /** @param class-string $className */
+    abstract protected function createReferenceType(string $className): ReferenceType;
 
-    /** @return FieldMetadata<Type<*, *>> */
-    public function createMetadata(ReflectionProperty $reflectionProperty, MetadataRegistry $registry): FieldMetadata
+    public function createReferenceMetadata(ReflectionProperty $reflectionProperty, MetadataRegistry $registry): FieldMetadata
     {
         return new FieldMetadata(
             property: $reflectionProperty,
             fieldName: $this->fieldName ?? $reflectionProperty->name,
-            type: $this->createType($this->getTypeResolver()->resolve($reflectionProperty), $reflectionProperty, $registry),
+            type: $this->createType($this->resolveType($reflectionProperty), $reflectionProperty, $registry),
         );
     }
 
-    /**
-     * Follows the property type down to the referenced class, keeping nullable and array wrappers
-     *
-     * @return Type<*, *>
-     */
-    private function createType(TypeInfo $type, ReflectionProperty $property, MetadataRegistry $registry): Type
+    /** Follows the property type down to the referenced class, keeping nullable and array wrappers */
+    private function createType(Type $type, ReflectionProperty $property, MetadataRegistry $registry): Type
     {
         // NullableType extends UnionType, so it has to be matched first
-        if ($type instanceof TypeInfo\NullableType) {
-            return new Nullable($this->createType($type->getWrappedType(), $property, $registry));
+        if ($type instanceof Type\NullableType) {
+            return Type::nullable($this->createType($type->getWrappedType(), $property, $registry));
         }
 
-        if ($type instanceof TypeInfo\CollectionType && $type->getWrappedType()->isIdentifiedBy(TypeIdentifier::ARRAY)) {
+        if ($type instanceof Type\CollectionType && $type->getWrappedType()->isIdentifiedBy(TypeIdentifier::ARRAY)) {
             $itemType = $this->createType($type->getCollectionValueType(), $property, $registry);
 
-            return $type->isList() ? new PackedArray($itemType) : new Hash($itemType);
+            return $type->isList() ? Type::list($itemType) : Type::array($itemType);
         }
 
-        if ($type instanceof TypeInfo\ObjectType) {
-            /** @var class-string $className */
+        if ($type instanceof Type\ObjectType) {
             $className = $type->getClassName();
-            $metadata = $registry->tryGetMetadata($className);
-            if ($metadata !== null) {
-                return $this->createReferenceType(new StoreMetadata($this->store, $metadata), $registry->referenceResolver);
+            if (class_exists($className) && $registry->tryGetMetadata($className) !== null) {
+                return $this->createReferenceType($className);
             }
         }
 

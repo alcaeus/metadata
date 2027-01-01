@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Alcaeus\Metadata;
 
-use Alcaeus\Metadata\Type\Type;
 use ReflectionClass;
 
 /** @template T of object */
@@ -19,8 +18,7 @@ final class ObjectMetadata implements Metadata
 
     /**
      * @param ReflectionClass<T> $class
-     * @param FieldMetadata<Type<*, *>> $identifier
-     * @param array<string, FieldMetadata<Type<*, *>>> ...$fields
+     * @param array<string, FieldMetadata> $fields
      */
     public function __construct(
         public readonly ReflectionClass $class,

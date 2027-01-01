@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace Alcaeus\Metadata\Tests;
 
 use Alcaeus\Metadata\FieldMetadata;
-use Alcaeus\Metadata\Type\Raw;
-use Alcaeus\Metadata\Type\Type;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
+use Symfony\Component\TypeInfo\Type;
 
 #[CoversClass(FieldMetadata::class)]
 class FieldMetadataTest extends TestCase
@@ -24,7 +23,7 @@ class FieldMetadataTest extends TestCase
 
         self::assertSame($reflectionProperty, $fieldMetadata->property);
         self::assertSame('test_field', $fieldMetadata->fieldName);
-        self::assertInstanceOf(Raw::class, $fieldMetadata->type);
+        self::assertEquals(Type::mixed(), $fieldMetadata->type);
     }
 
     public function testPropertyNameGetter(): void
@@ -37,7 +36,7 @@ class FieldMetadataTest extends TestCase
         self::assertSame('testProperty', $fieldMetadata->propertyName);
     }
 
-    public function testGetDecodedValueReturnsPropertyValue(): void
+    public function testGetValueReturnsPropertyValue(): void
     {
         $testObject = $this->getTestObject();
         $testObject->testProperty = 'test value';
@@ -47,12 +46,12 @@ class FieldMetadataTest extends TestCase
             'test_field',
         );
 
-        $result = $fieldMetadata->getDecodedValue($testObject);
+        $result = $fieldMetadata->getValue($testObject);
 
         self::assertSame('test value', $result);
     }
 
-    public function testSetDecodedValueSetsPropertyValue(): void
+    public function testSetValueSetsPropertyValue(): void
     {
         $testObject = $this->getTestObject();
 
@@ -61,81 +60,9 @@ class FieldMetadataTest extends TestCase
             'test_field',
         );
 
-        $fieldMetadata->setDecodedValue($testObject, 'new value');
+        $fieldMetadata->setValue($testObject, 'new value');
 
         self::assertSame('new value', $testObject->testProperty);
-    }
-
-    public function testGetEncodedValueWithoutType(): void
-    {
-        $testObject = $this->getTestObject();
-        $testObject->testProperty = 'raw value';
-
-        $fieldMetadata = new FieldMetadata(
-            new ReflectionProperty($testObject, 'testProperty'),
-            'test_field',
-        );
-
-        $result = $fieldMetadata->getEncodedValue($testObject);
-
-        self::assertSame('raw value', $result);
-    }
-
-    public function testGetEncodedValueWithType(): void
-    {
-        $testObject = $this->getTestObject();
-        $type = $this->createMock(Type::class);
-        $testObject->testProperty = 'raw value';
-
-        $type->expects(self::once())
-            ->method('encode')
-            ->with('raw value')
-            ->willReturn('encoded value');
-
-        $fieldMetadata = new FieldMetadata(
-            new ReflectionProperty($testObject, 'testProperty'),
-            'test_field',
-            $type,
-        );
-
-        $result = $fieldMetadata->getEncodedValue($testObject);
-
-        self::assertSame('encoded value', $result);
-    }
-
-    public function testSetEncodedValueWithoutType(): void
-    {
-        $testObject = $this->getTestObject();
-
-        $fieldMetadata = new FieldMetadata(
-            new ReflectionProperty($testObject, 'testProperty'),
-            'test_field',
-        );
-
-        $fieldMetadata->setEncodedValue($testObject, 'bson value');
-
-        self::assertSame('bson value', $testObject->testProperty);
-    }
-
-    public function testSetEncodedValueWithType(): void
-    {
-        $testObject = $this->getTestObject();
-        $type = $this->createMock(Type::class);
-
-        $type->expects(self::once())
-            ->method('decode')
-            ->with('bson value')
-            ->willReturn('decoded value');
-
-        $fieldMetadata = new FieldMetadata(
-            new ReflectionProperty($testObject, 'testProperty'),
-            'test_field',
-            $type,
-        );
-
-        $fieldMetadata->setEncodedValue($testObject, 'bson value');
-
-        self::assertSame('decoded value', $testObject->testProperty);
     }
 
     public function testWithPrivateProperty(): void
@@ -149,11 +76,11 @@ class FieldMetadataTest extends TestCase
         );
 
         // Test getting private property value
-        $result = $fieldMetadata->getDecodedValue($testObject);
+        $result = $fieldMetadata->getValue($testObject);
         self::assertSame('private value', $result);
 
         // Test setting private property value
-        $fieldMetadata->setDecodedValue($testObject, 'new private value');
+        $fieldMetadata->setValue($testObject, 'new private value');
         self::assertSame('new private value', $testObject->getPrivateProperty());
     }
 
