@@ -83,7 +83,8 @@ jobs:
         coverage: none
 
     - name: Check that ext-mongodb is disabled
-      run: php -r 'exit(extension_loaded("mongodb") ? 1 : 0);'
+      run: |
+        php -r 'exit(extension_loaded("mongodb") ? 1 : 0);'
 
     - name: Install Composer dependencies without MongoDB
       run: composer remove --dev --no-interaction --no-progress ext-mongodb mongodb/mongodb
