@@ -17,6 +17,7 @@ class FieldMetadata implements Metadata
     }
     // phpcs:enable
 
+    /** @param Type<mixed> $type */
     public function __construct(
         public readonly ReflectionProperty $property,
         public readonly string $fieldName,

@@ -42,7 +42,13 @@ class Reference extends Field
         );
     }
 
-    /** Follows the property type down to the referenced class, keeping nullable and array wrappers */
+    /**
+     * Follows the property type down to the referenced class, keeping nullable and array wrappers
+     *
+     * @param Type<mixed> $type
+     *
+     * @return Type<mixed>
+     */
     private function createType(Type $type, ReflectionProperty $property, MetadataRegistry $registry): Type
     {
         // NullableType extends UnionType, so it has to be matched first

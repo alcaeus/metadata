@@ -28,7 +28,12 @@ Classes only describe objects. A store ties a class to a place, such as a collec
 ## Requirements
 
 - PHP 8.4 or higher
-- `ext-mongodb` 2.1 or higher
+
+Depending on what you use:
+
+- `MongoDBFormat` needs `ext-mongodb` and [`mongodb/mongodb`](https://github.com/mongodb/mongo-php-library), both 2.1
+  or higher
+- UUID properties need [`symfony/uid`](https://github.com/symfony/uid) 7.3 or 8
 
 ## Installation
 
@@ -40,6 +45,12 @@ composer config repositories.alcaeus-metadata vcs https://github.com/alcaeus/met
 
 ```bash
 composer require alcaeus/metadata:dev-main alcaeus/graph:@dev
+```
+
+To use MongoDB, also require the MongoDB library:
+
+```bash
+composer require mongodb/mongodb
 ```
 
 ## Basic Usage
@@ -218,7 +229,6 @@ A union picks the type that takes a value as it is, and only then one that has t
 
 Use `list<T>` rather than `T[]` to store an array. Intersection types and enums without a backing type are not
 supported. Neither are unmapped classes with non-public properties, including internal ones, as their data would be lost.
-UUIDs need [`symfony/uid`](https://github.com/symfony/uid).
 
 To override the type of the property, pass a type in PHPDoc syntax, or a `Symfony\Component\TypeInfo\Type`. Class names
 are resolved like in the file of the property, so fully qualified names need a leading backslash:

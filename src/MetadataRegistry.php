@@ -148,7 +148,11 @@ final class MetadataRegistry
         }
     }
 
-    /** @return iterable<class-string> */
+    /**
+     * @param Type<mixed> $type
+     *
+     * @return iterable<class-string>
+     */
     private function getLinkedClasses(Type $type): iterable
     {
         $types = match (true) {

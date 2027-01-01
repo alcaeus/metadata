@@ -11,5 +11,6 @@ use Symfony\Component\TypeInfo\Type;
 /** How a kind of storage represents values */
 interface Format
 {
+    /** @param Type<mixed> $type */
     public function codecFor(Type $type, MetadataRegistry $registry): Codec;
 }

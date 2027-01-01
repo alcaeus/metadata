@@ -5,7 +5,8 @@ Guidance for agents working on `alcaeus/metadata`, an experimental library for M
 
 ## Commands
 
-Requires PHP 8.4 or higher with `ext-mongodb`. CI runs the tests on 8.4, 8.5 and 8.6.
+Requires PHP 8.4 or higher. Development also needs `ext-mongodb`. CI runs the tests on 8.4, 8.5 and 8.6, and on 8.4 with the lowest
+dependencies.
 
 ```bash
 composer install
@@ -35,6 +36,7 @@ is needed.
 
 - Metadata loading must stay lazy, so that classes can reference themselves or each other. Reading
   `ObjectMetadata::$className` must not load the metadata, and `Loader::isMapped()` must be cheap.
+- Only `src/MongoDB` may use `ext-mongodb` or `mongodb/mongodb`, which are optional.
 - Metadata describes types and never names a codec or a format. Only `StoreMetadata` and formats do.
 - The registry walks the types of the fields to connect classes, so a new wrapping type has to be handled there.
 - Loading referenced objects and tracking their identity belong to the `ReferenceResolver` implementation, not to this
