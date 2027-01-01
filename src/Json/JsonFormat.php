@@ -22,23 +22,8 @@ final class JsonFormat extends BaseFormat
         return new StringDateTimeCodec($className);
     }
 
-    protected function listCodec(Codec $itemCodec): Codec
-    {
-        return new ListCodec($itemCodec);
-    }
-
-    protected function mapCodec(Codec $itemCodec): Codec
-    {
-        return new MapCodec($itemCodec);
-    }
-
     protected function mappedObjectCodec(ObjectMetadata $metadata, MetadataRegistry $registry): Codec
     {
         return new ObjectCodec($metadata, $this, $registry);
-    }
-
-    protected function plainObjectCodec(string $className): Codec
-    {
-        return new PlainObjectCodec($className);
     }
 }

@@ -2,16 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Alcaeus\Metadata\Json;
+namespace Alcaeus\Metadata\Codec;
 
-use Alcaeus\Metadata\Codec\Codec;
 use Alcaeus\Metadata\Exception\Codec\UnsupportedValue;
 use stdClass;
 
 use function array_map;
 use function is_array;
 
-/** Maps are JSON objects, so that an empty map isn't written as an empty list */
+/** Encodes maps to objects, so that a text format doesn't write an empty map as an empty list */
 final readonly class MapCodec implements Codec
 {
     public function __construct(private Codec $itemCodec)

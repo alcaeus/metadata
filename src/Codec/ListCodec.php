@@ -2,9 +2,8 @@
 
 declare(strict_types=1);
 
-namespace Alcaeus\Metadata\Json;
+namespace Alcaeus\Metadata\Codec;
 
-use Alcaeus\Metadata\Codec\Codec;
 use Alcaeus\Metadata\Exception\Codec\UnsupportedValue;
 
 use function array_is_list;

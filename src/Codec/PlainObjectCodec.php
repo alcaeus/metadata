@@ -2,9 +2,8 @@
 
 declare(strict_types=1);
 
-namespace Alcaeus\Metadata\Json;
+namespace Alcaeus\Metadata\Codec;
 
-use Alcaeus\Metadata\Codec\Codec;
 use Alcaeus\Metadata\Exception\Codec\UnsupportedValue;
 use ReflectionClass;
 use stdClass;
@@ -12,7 +11,7 @@ use stdClass;
 use function get_object_vars;
 use function is_array;
 
-/** Stores the public properties of an object as a JSON object */
+/** Stores the public properties of an object as a map */
 final readonly class PlainObjectCodec implements Codec
 {
     /** @param class-string $className */

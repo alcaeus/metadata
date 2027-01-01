@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace Alcaeus\Tests\Metadata\Json;
 
+use Alcaeus\Metadata\Codec\ListCodec;
+use Alcaeus\Metadata\Codec\MapCodec;
 use Alcaeus\Metadata\Codec\MappedObjectCodec;
+use Alcaeus\Metadata\Codec\PlainObjectCodec;
 use Alcaeus\Metadata\Codec\StringDateTimeCodec;
 use Alcaeus\Metadata\Codec\StringUuidCodec;
 use Alcaeus\Metadata\Exception\Codec\UnsupportedValue;
 use Alcaeus\Metadata\Exception\Format\UnsupportedType;
 use Alcaeus\Metadata\Json\JsonFormat;
-use Alcaeus\Metadata\Json\ListCodec;
-use Alcaeus\Metadata\Json\MapCodec;
 use Alcaeus\Metadata\Json\ObjectCodec;
-use Alcaeus\Metadata\Json\PlainObjectCodec;
 use Alcaeus\Metadata\MetadataRegistry;
 use Alcaeus\Metadata\MongoDB\MongoDBFormat;
 use Alcaeus\Metadata\StoreMetadata;

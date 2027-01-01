@@ -9,9 +9,12 @@ use Alcaeus\Metadata\Codec\Codec;
 use Alcaeus\Metadata\Codec\EnumCodec;
 use Alcaeus\Metadata\Codec\FloatCodec;
 use Alcaeus\Metadata\Codec\IntCodec;
+use Alcaeus\Metadata\Codec\ListCodec;
 use Alcaeus\Metadata\Codec\LooseCodec;
+use Alcaeus\Metadata\Codec\MapCodec;
 use Alcaeus\Metadata\Codec\MixedCodec;
 use Alcaeus\Metadata\Codec\NullableCodec;
+use Alcaeus\Metadata\Codec\PlainObjectCodec;
 use Alcaeus\Metadata\Codec\ReferenceCodec;
 use Alcaeus\Metadata\Codec\StringCodec;
 use Alcaeus\Metadata\Codec\StringUuidCodec;
@@ -91,9 +94,15 @@ abstract class BaseFormat implements Format
     /** @param class-string<DateTimeInterface> $className Never the interface itself */
     abstract protected function dateTimeCodec(string $className): Codec;
 
-    abstract protected function listCodec(Codec $itemCodec): Codec;
+    protected function listCodec(Codec $itemCodec): Codec
+    {
+        return new ListCodec($itemCodec);
+    }
 
-    abstract protected function mapCodec(Codec $itemCodec): Codec;
+    protected function mapCodec(Codec $itemCodec): Codec
+    {
+        return new MapCodec($itemCodec);
+    }
 
     /** @param ObjectMetadata<object> $metadata */
     abstract protected function mappedObjectCodec(ObjectMetadata $metadata, MetadataRegistry $registry): Codec;
@@ -105,7 +114,10 @@ abstract class BaseFormat implements Format
     }
 
     /** @param class-string $className */
-    abstract protected function plainObjectCodec(string $className): Codec;
+    protected function plainObjectCodec(string $className): Codec
+    {
+        return new PlainObjectCodec($className);
+    }
 
     protected function referenceCodec(ReferenceType $type, MetadataRegistry $registry): Codec
     {
