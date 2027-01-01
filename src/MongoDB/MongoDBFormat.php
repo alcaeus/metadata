@@ -24,6 +24,11 @@ final class MongoDBFormat extends BaseFormat
         return new DateTimeCodec($className);
     }
 
+    protected function uuidCodec(string $className): Codec
+    {
+        return new BinaryUuidCodec($className);
+    }
+
     protected function listCodec(Codec $itemCodec): Codec
     {
         return new ListCodec($itemCodec);

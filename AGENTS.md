@@ -25,6 +25,7 @@ is needed.
 - `src/Codec`: the `Codec` interface and the codecs that all formats share
 - `src/Format`: the `Format` interface, and `BaseFormat`, which picks codecs for types
 - `src/MongoDB`: the BSON format and its codecs
+- `src/Json`: the JSON format and its codecs
 - `src/Type`: type descriptions that `symfony/type-info` does not have, such as references
 - `src/Reference`: the `ReferenceResolver` interface and the default resolver
 - `src/MetadataRegistry.php`: loads metadata, holds the stores and links classes in a graph

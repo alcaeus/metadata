@@ -9,8 +9,8 @@
 > The API may change significantly between versions. Use at your own risk.
 
 A library to parse and manage mapping metadata for PHP classes stored in MongoDB. It reads attributes and property
-types, and a format provides the codecs to convert between objects and what is stored. MongoDB's BSON is the only format
-so far.
+types, and a format provides the codecs to convert between objects and what is stored. BSON for MongoDB and JSON are
+included.
 
 Classes only describe objects. A store ties a class to a place, such as a collection, and to the format used there.
 
@@ -18,7 +18,7 @@ Classes only describe objects. A store ties a class to a place, such as a collec
 
 - **Attribute mapping**: Map classes with `#[MappedObject]`, `#[Id]` and `#[Field]`
 - **Property types**: Field types come from native and PHPDoc property types, described with `symfony/type-info`
-- **Formats**: A format turns those types into codecs, such as `MongoDBFormat` for BSON
+- **Formats**: A format turns those types into codecs: `MongoDBFormat` for BSON, `JsonFormat` for JSON
 - **Lazy loading**: Metadata is loaded on first use, and decoded documents are lazy objects
 - **Stores**: Use a class in any number of places
 - **References**: Store a link to an object in a store instead of embedding it
@@ -154,14 +154,45 @@ With `MongoDBFormat`, it is a `MongoDB\Codec\DocumentCodec`, so it can also be p
 $collection = $client->getCollection('app', 'users', ['codec' => $codec]);
 ```
 
+## JSON
+
+`Json\JsonFormat` maps the same classes to JSON. Its codecs work with the values of `json_decode()` and `json_encode()`,
+so reading and writing the text is up to the caller:
+
+```php
+use Alcaeus\Metadata\Json\JsonFormat;
+
+$registry->addStore(new StoreMetadata('api_users', User::class, new JsonFormat()));
+$codec = $registry->getCodec('api_users');
+
+$json = json_encode($codec->encode($user));
+$decoded = $codec->decode(json_decode($json));
+```
+
+`User` above has an `ObjectId`, which only `MongoDBFormat` knows. To use it here, register a codec for it, as described
+below.
+
+The identifier keeps its field name. The types are stored like this:
+
+| PHP type                             | Stored as                                                |
+|--------------------------------------|----------------------------------------------------------|
+| `bool`, `int`, `float`, `string`     | The matching JSON type                                   |
+| `DateTimeInterface` and its classes  | RFC 3339 string with microseconds, keeping the offset    |
+| `Symfony\Component\Uid\Uuid`         | RFC 4122 string                                          |
+| Backed enum                          | Backing value                                            |
+| Mapped and other objects             | Object                                                   |
+| `list<T>`                            | Array                                                    |
+| `array`, `array<K, T>`, `T[]`        | Object                                                   |
+
 ## Types
 
-The type of a field is the type of the property. A format picks the codec for it:
+The type of a field is the type of the property. A format picks the codec for it. `MongoDBFormat` does so like this:
 
 | PHP type                                 | `MongoDBFormat` codec  | Stored as              |
 |------------------------------------------|------------------------|------------------------|
 | `bool`, `int`, `float`, `string`         | `BoolCodec`, `IntCodec`, `FloatCodec`, `StringCodec` | The matching BSON type |
 | `MongoDB\BSON\ObjectId`                  | `ObjectIdCodec`        | ObjectId               |
+| `Symfony\Component\Uid\Uuid`             | `BinaryUuidCodec`      | Binary with subtype 4  |
 | `DateTime`, `DateTimeImmutable`          | `DateTimeCodec`        | UTC datetime           |
 | `DateTimeInterface`                      | `DateTimeCodec`        | UTC datetime, decoded as `DateTimeImmutable` |
 | Backed enum                              | `EnumCodec`            | Backing value          |
@@ -185,8 +216,9 @@ always produces that type. Anything else throws `UnsupportedValue`.
 
 A union picks the type that takes a value as it is, and only then one that has to convert it.
 
-Use `list<T>` rather than `T[]` to store a BSON array. Intersection types and enums without a backing type are not
-supported.
+Use `list<T>` rather than `T[]` to store an array. Intersection types and enums without a backing type are not
+supported. Neither are unmapped classes with non-public properties, including internal ones, as their data would be lost.
+UUIDs need [`symfony/uid`](https://github.com/symfony/uid).
 
 To override the type of the property, pass a type in PHPDoc syntax, or a `Symfony\Component\TypeInfo\Type`. Class names
 are resolved like in the file of the property, so fully qualified names need a leading backslash:
@@ -240,7 +272,7 @@ class Post
 
 The property has to be a mapped class, optionally nullable or in an array. Unions are not supported, and neither are
 DBRefs to another database. The target store has to hold the class of the property, and may use another format than the
-store of the referencing object. Referencing an object without an identifier throws `MissingIdentifier`, as referenced
+store of the referencing object. Formats other than MongoDB store a `#[DbReference]` as the identifier. Referencing an object without an identifier throws `MissingIdentifier`, as referenced
 objects are not saved automatically.
 
 ### Resolving References

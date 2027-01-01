@@ -31,4 +31,12 @@ class UnsupportedType extends InvalidArgumentException implements MetadataExcept
     {
         return new self(sprintf('Class "%s" does not exist.', $className));
     }
+
+    public static function hiddenState(string $className): self
+    {
+        return new self(sprintf(
+            'Class "%s" has no codec and keeps state in non-public properties. Map it, or register a codec for it.',
+            $className,
+        ));
+    }
 }
