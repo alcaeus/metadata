@@ -9,8 +9,8 @@ use Alcaeus\Metadata\Exception\Codec\UnsupportedValue;
 use Alcaeus\Metadata\Exception\Reference\MissingIdentifier;
 use Alcaeus\Metadata\Exception\Reference\NotReferenceable;
 use Alcaeus\Metadata\Exception\Store\StoreClassMismatch;
+use Alcaeus\Metadata\Json\JsonFormat;
 use Alcaeus\Metadata\MetadataRegistry;
-use Alcaeus\Metadata\MongoDB\MongoDBFormat;
 use Alcaeus\Metadata\Reference\ReferenceResolver;
 use Alcaeus\Metadata\Reference\UnresolvableReferenceResolver;
 use Alcaeus\Metadata\StoreMetadata;
@@ -98,18 +98,18 @@ class ReferenceCodecTest extends TestCase
     public function testTheTargetStoreHasToHoldTheClass(): void
     {
         $registry = new MetadataRegistry();
-        $registry->addStore(new StoreMetadata('authors', NullableIdentifier::class, new MongoDBFormat()));
+        $registry->addStore(new StoreMetadata('authors', NullableIdentifier::class, new JsonFormat()));
 
         $this->expectException(StoreClassMismatch::class);
-        (new ReferenceCodec(new ReferenceType(Author::class, 'authors'), new MongoDBFormat(), $registry))->decode(5);
+        (new ReferenceCodec(new ReferenceType(Author::class, 'authors'), new JsonFormat(), $registry))->decode(5);
     }
 
     /** @param class-string $className */
     private function createCodec(string $className, ?ReferenceResolver $resolver = null): ReferenceCodec
     {
         $registry = new MetadataRegistry(referenceResolver: $resolver ?? new UnresolvableReferenceResolver());
-        $registry->addStore(new StoreMetadata('authors', $className, new MongoDBFormat()));
+        $registry->addStore(new StoreMetadata('authors', $className, new JsonFormat()));
 
-        return new ReferenceCodec(new ReferenceType($className, 'authors'), new MongoDBFormat(), $registry);
+        return new ReferenceCodec(new ReferenceType($className, 'authors'), new JsonFormat(), $registry);
     }
 }

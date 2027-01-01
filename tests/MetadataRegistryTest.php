@@ -7,9 +7,9 @@ namespace Alcaeus\Metadata\Tests;
 use Alcaeus\Graph\Edge;
 use Alcaeus\Graph\Graph;
 use Alcaeus\Metadata\Exception\Loader\UnmappedClass;
+use Alcaeus\Metadata\Json\JsonFormat;
+use Alcaeus\Metadata\Json\ObjectCodec;
 use Alcaeus\Metadata\MetadataRegistry;
-use Alcaeus\Metadata\MongoDB\MongoDBFormat;
-use Alcaeus\Metadata\MongoDB\ObjectCodec;
 use Alcaeus\Metadata\ObjectMetadata;
 use Alcaeus\Tests\Metadata\Fixtures\CycleA;
 use Alcaeus\Tests\Metadata\Fixtures\CycleB;
@@ -17,7 +17,6 @@ use Alcaeus\Tests\Metadata\Fixtures\ScalarReference;
 use Alcaeus\Tests\Metadata\Fixtures\SelfReferencing;
 use Alcaeus\Tests\Metadata\Fixtures\UnmappedObjectField;
 use InvalidArgumentException;
-use MongoDB\BSON\Document as BSONDocument;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
@@ -58,10 +57,10 @@ class MetadataRegistryTest extends TestCase
         $type = $metadata->fields['parent']->type;
         self::assertEquals(Type::nullable(Type::object(SelfReferencing::class)), $type);
 
-        $object = (new ObjectCodec($metadata, new MongoDBFormat(), $registry))->decode(BSONDocument::fromPHP([
-            '_id' => 1,
-            'parent' => ['_id' => 2],
-        ]));
+        $object = (new ObjectCodec($metadata, new JsonFormat(), $registry))->decode([
+            'id' => 1,
+            'parent' => ['id' => 2],
+        ]);
         self::assertSame(2, $object->parent?->id);
     }
 

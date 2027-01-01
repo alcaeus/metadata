@@ -9,8 +9,13 @@
          failOnRisky="true"
          failOnWarning="true">
     <testsuites>
-        <testsuite name="default">
+        <!-- Runs without ext-mongodb and mongodb/mongodb -->
+        <testsuite name="core">
             <directory>tests</directory>
+            <exclude>tests/MongoDB</exclude>
+        </testsuite>
+        <testsuite name="mongodb">
+            <directory>tests/MongoDB</directory>
         </testsuite>
     </testsuites>
 

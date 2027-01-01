@@ -4,19 +4,18 @@ declare(strict_types=1);
 
 namespace Alcaeus\Tests\Metadata\Codec;
 
+use Alcaeus\Metadata\Codec\StringDateTimeCodec;
 use Alcaeus\Metadata\Codec\UnionCodec;
 use Alcaeus\Metadata\Exception\Codec\UnsupportedValue;
+use Alcaeus\Metadata\Json\JsonFormat;
+use Alcaeus\Metadata\Json\PlainObjectCodec;
 use Alcaeus\Metadata\MetadataRegistry;
-use Alcaeus\Metadata\MongoDB\DateTimeCodec;
-use Alcaeus\Metadata\MongoDB\MongoDBFormat;
-use Alcaeus\Metadata\MongoDB\PlainObjectCodec;
 use DateTimeImmutable;
 use Generator;
-use MongoDB\BSON\Document as BSONDocument;
-use MongoDB\BSON\UTCDateTime;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use stdClass;
 use Symfony\Component\TypeInfo\Type as TypeInfo;
 
 #[CoversClass(UnionCodec::class)]
@@ -26,38 +25,32 @@ class UnionCodecTest extends TestCase
     {
         $type = $this->createUnionType();
 
-        $bsonDocument = BSONDocument::fromPHP(['foo' => 'bar']);
-
-        self::assertTrue($type->canDecode($bsonDocument));
-        self::assertTrue($type->canDecode(new UTCDateTime()));
+        self::assertTrue($type->canDecode(['foo' => 'bar']));
+        self::assertTrue($type->canDecode('2025-03-04T05:06:07Z'));
     }
 
     public function testCanDecodeReturnsFalseIfNoTypeCanDecode(): void
     {
         $type = $this->createUnionType();
 
-        self::assertFalse($type->canDecode((object) ['foo' => 'bar']));
+        self::assertFalse($type->canDecode(1));
         self::assertFalse($type->canDecode('just a string'));
     }
 
-    public function testDecodeWithBSONDocument(): void
+    public function testDecodeWithRecord(): void
     {
         $type = $this->createUnionType();
 
-        $result = $type->decode(BSONDocument::fromPHP(['foo' => 'bar']));
-
-        self::assertEquals((object) ['foo' => 'bar'], $result);
+        self::assertEquals((object) ['foo' => 'bar'], $type->decode(['foo' => 'bar']));
     }
 
-    public function testDecodeWithUTCDateTime(): void
+    public function testDecodeWithDateString(): void
     {
         $type = $this->createUnionType();
 
-        $bsonDateTime = new UTCDateTime();
-        $result = $type->decode($bsonDateTime);
+        $result = $type->decode('2025-03-04T05:06:07Z');
 
-        self::assertInstanceOf(DateTimeImmutable::class, $result);
-        self::assertEquals($bsonDateTime->toDateTime(), $result);
+        self::assertEquals(new DateTimeImmutable('2025-03-04T05:06:07Z'), $result);
     }
 
     public function testDecodeWithUnsupportedValue(): void
@@ -81,7 +74,6 @@ class UnionCodecTest extends TestCase
     {
         $type = $this->createUnionType();
 
-        self::assertFalse($type->canEncode(BSONDocument::fromPHP(['foo' => 'bar'])));
         self::assertFalse($type->canEncode(['foo' => 'bar']));
         self::assertFalse($type->canEncode('just a string'));
     }
@@ -90,20 +82,16 @@ class UnionCodecTest extends TestCase
     {
         $type = $this->createUnionType();
 
-        $result = $type->encode((object) ['foo' => 'bar']);
-
-        self::assertEquals(BSONDocument::fromPHP(['foo' => 'bar']), $result);
+        self::assertEquals((object) ['foo' => 'bar'], $type->encode((object) ['foo' => 'bar']));
     }
 
     public function testEncodeWithDateTimeImmutable(): void
     {
         $type = $this->createUnionType();
 
-        $dateTimeImmutable = new DateTimeImmutable();
-        $result = $type->encode($dateTimeImmutable);
+        $result = $type->encode(new DateTimeImmutable('2025-03-04T05:06:07Z'));
 
-        self::assertInstanceOf(UTCDateTime::class, $result);
-        self::assertEquals(new UTCDateTime($dateTimeImmutable), $result);
+        self::assertSame('2025-03-04T05:06:07.000000+00:00', $result);
     }
 
     public function testEncodeWithUnsupportedValue(): void
@@ -118,7 +106,7 @@ class UnionCodecTest extends TestCase
     #[DataProvider('provideScalarUnionValues')]
     public function testGuessedScalarUnionKeepsTheTypeOfTheValue(TypeInfo $typeInfo, mixed $value): void
     {
-        $type = (new MongoDBFormat())->codecFor($typeInfo, new MetadataRegistry());
+        $type = (new JsonFormat())->codecFor($typeInfo, new MetadataRegistry());
 
         self::assertSame($value, $type->encode($value));
         self::assertSame($value, $type->decode($value));
@@ -146,7 +134,7 @@ class UnionCodecTest extends TestCase
     #[DataProvider('provideConvertedUnionValues')]
     public function testDecodeConvertsValuesWithoutAnExactMatch(mixed $expected, TypeInfo $typeInfo, mixed $value): void
     {
-        $type = (new MongoDBFormat())->codecFor($typeInfo, new MetadataRegistry());
+        $type = (new JsonFormat())->codecFor($typeInfo, new MetadataRegistry());
 
         self::assertSame($expected, $type->decode($value));
     }
@@ -163,12 +151,12 @@ class UnionCodecTest extends TestCase
         yield 'word in int|bool' => [true, $intOrBool, 'true'];
     }
 
-    /** Creates a union type that accepts an object or a UTC Date Time */
+    /** Creates a union type that accepts an object or a date */
     private function createUnionType(): UnionCodec
     {
         return new UnionCodec(
-            new PlainObjectCodec(),
-            new DateTimeCodec(),
+            new PlainObjectCodec(stdClass::class),
+            new StringDateTimeCodec(),
         );
     }
 }

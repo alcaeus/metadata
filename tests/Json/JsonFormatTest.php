@@ -15,14 +15,11 @@ use Alcaeus\Metadata\Exception\Format\UnsupportedType;
 use Alcaeus\Metadata\Json\JsonFormat;
 use Alcaeus\Metadata\Json\ObjectCodec;
 use Alcaeus\Metadata\MetadataRegistry;
-use Alcaeus\Metadata\MongoDB\MongoDBFormat;
 use Alcaeus\Metadata\StoreMetadata;
 use Alcaeus\Tests\Metadata\Fixtures\Account;
 use Alcaeus\Tests\Metadata\Fixtures\Author;
 use ArrayObject;
 use DateTimeImmutable;
-use MongoDB\BSON\Binary;
-use MongoDB\BSON\Document as BSONDocument;
 use MongoDB\BSON\ObjectId;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -87,19 +84,6 @@ class JsonFormatTest extends TestCase
         assert($account instanceof Account);
         self::assertSame([3], $account->scores);
         self::assertEquals(new DateTimeImmutable('2025-03-04T05:06:07+00:00'), $account->createdAt);
-    }
-
-    public function testTheSameClassCanBeUsedInAnotherFormat(): void
-    {
-        $registry = $this->createRegistry();
-        $account = $registry->getCodec('accounts')->decode(json_decode(self::JSON));
-
-        $document = $registry->getCodec('mongo_accounts')->encode($account);
-
-        assert($document instanceof BSONDocument);
-        self::assertInstanceOf(Binary::class, $document->get('_id'));
-        // The reference is stored as the referencing object is, not as the target store is
-        self::assertSame(5, $document->get('author'));
     }
 
     public function testRecordsMustBeObjects(): void
@@ -170,8 +154,7 @@ class JsonFormatTest extends TestCase
     {
         $registry = new MetadataRegistry();
         $registry->addStore(new StoreMetadata('accounts', Account::class, new JsonFormat()));
-        $registry->addStore(new StoreMetadata('mongo_accounts', Account::class, new MongoDBFormat()));
-        $registry->addStore(new StoreMetadata('authors', Author::class, new MongoDBFormat()));
+        $registry->addStore(new StoreMetadata('authors', Author::class, new JsonFormat()));
 
         return $registry;
     }

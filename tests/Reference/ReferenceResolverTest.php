@@ -5,13 +5,12 @@ declare(strict_types=1);
 namespace Alcaeus\Tests\Metadata\Reference;
 
 use Alcaeus\Metadata\Codec\MappedObjectCodec;
+use Alcaeus\Metadata\Json\JsonFormat;
+use Alcaeus\Metadata\Json\ObjectCodec;
 use Alcaeus\Metadata\MetadataRegistry;
-use Alcaeus\Metadata\MongoDB\MongoDBFormat;
-use Alcaeus\Metadata\MongoDB\ObjectCodec;
 use Alcaeus\Metadata\StoreMetadata;
 use Alcaeus\Tests\Metadata\Fixtures\Author;
 use Alcaeus\Tests\Metadata\Fixtures\IdentityMapReferenceResolver;
-use MongoDB\BSON\Document as BSONDocument;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
@@ -25,8 +24,8 @@ use function unserialize;
 class ReferenceResolverTest extends TestCase
 {
     private const DOCUMENTS = [
-        1 => ['_id' => 1, 'name' => 'Ada', 'mentor' => ['$ref' => 'authors', '$id' => 2]],
-        2 => ['_id' => 2, 'name' => 'Grace', 'mentor' => ['$ref' => 'authors', '$id' => 1]],
+        1 => ['id' => 1, 'name' => 'Ada', 'mentor' => 2],
+        2 => ['id' => 2, 'name' => 'Grace', 'mentor' => 1],
     ];
 
     public function testReferencesAreLoadedThroughTheResolver(): void
@@ -59,9 +58,9 @@ class ReferenceResolverTest extends TestCase
     private function decodeAuthor(IdentityMapReferenceResolver $resolver): Author
     {
         $registry = new MetadataRegistry(referenceResolver: $resolver);
-        $registry->addStore(new StoreMetadata('authors', Author::class, new MongoDBFormat()));
+        $registry->addStore(new StoreMetadata('authors', Author::class, new JsonFormat()));
 
-        $author = $registry->getCodec('authors')->decode(BSONDocument::fromPHP(self::DOCUMENTS[1]));
+        $author = $registry->getCodec('authors')->decode(self::DOCUMENTS[1]);
         assert($author instanceof Author);
 
         return $author;

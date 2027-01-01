@@ -7,7 +7,6 @@ namespace Alcaeus\Tests\Metadata\Fixtures;
 use Alcaeus\Metadata\MetadataRegistry;
 use Alcaeus\Metadata\Reference\ReferenceResolver;
 use Alcaeus\Metadata\StoreMetadata;
-use MongoDB\BSON\Document as BSONDocument;
 
 use function assert;
 use function is_int;
@@ -50,7 +49,7 @@ class IdentityMapReferenceResolver implements ReferenceResolver
         $object = $metadata->class->newLazyGhost(
             function (object $object) use ($store, $identifier, $registry): void {
                 $registry->getCodec($store->name)
-                    ->hydrate($object, BSONDocument::fromPHP($this->documents[$identifier]));
+                    ->hydrate($object, $this->documents[$identifier]);
             },
         );
         assert($metadata->identifier !== null);

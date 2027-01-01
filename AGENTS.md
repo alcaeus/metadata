@@ -37,6 +37,7 @@ is needed.
 - Metadata loading must stay lazy, so that classes can reference themselves or each other. Reading
   `ObjectMetadata::$className` must not load the metadata, and `Loader::isMapped()` must be cheap.
 - Only `src/MongoDB` may use `ext-mongodb` or `mongodb/mongodb`, which are optional.
+- Tests that need MongoDB go in `tests/MongoDB`. CI runs all others without it, so they use `JsonFormat`.
 - Metadata describes types and never names a codec or a format. Only `StoreMetadata` and formats do.
 - The registry walks the types of the fields to connect classes, so a new wrapping type has to be handled there.
 - Loading referenced objects and tracking their identity belong to the `ReferenceResolver` implementation, not to this
