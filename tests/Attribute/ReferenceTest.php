@@ -6,6 +6,7 @@ namespace Alcaeus\Metadata\Tests\Attribute;
 
 use Alcaeus\Metadata\Attribute\DbReference;
 use Alcaeus\Metadata\Attribute\IdReference;
+use Alcaeus\Metadata\Attribute\MappedObject;
 use Alcaeus\Metadata\Attribute\Reference;
 use Alcaeus\Metadata\MetadataRegistry;
 use Alcaeus\Metadata\MongoDB\DbReferenceType;
@@ -23,6 +24,8 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\TypeInfo\Type;
 
 #[CoversClass(Reference::class)]
+#[CoversClass(MappedObject::class)]
+#[CoversClass(ReferenceType::class)]
 #[CoversClass(IdReference::class)]
 #[CoversClass(DbReference::class)]
 class ReferenceTest extends TestCase

@@ -15,6 +15,7 @@ use Alcaeus\Tests\Metadata\Fixtures\CycleA;
 use Alcaeus\Tests\Metadata\Fixtures\CycleB;
 use Alcaeus\Tests\Metadata\Fixtures\DocumentWithoutId;
 use Alcaeus\Tests\Metadata\Fixtures\SelfReferencing;
+use Alcaeus\Tests\Metadata\Fixtures\UnmappedObjectField;
 use MongoDB\BSON\Document as BSONDocument;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -39,6 +40,14 @@ class MetadataRegistryTest extends TestCase
 
         self::assertArrayHasKey('parent', $metadata->fields);
         self::assertFalse($reflector->isUninitializedLazyObject($metadata));
+    }
+
+    public function testOnlyMappedClassesAreLinked(): void
+    {
+        $registry = new MetadataRegistry();
+
+        self::assertArrayHasKey('at', $registry->getMetadata(UnmappedObjectField::class)->fields);
+        self::assertSame([], $this->getLinkedClasses($registry, UnmappedObjectField::class));
     }
 
     public function testSelfReferencingClass(): void

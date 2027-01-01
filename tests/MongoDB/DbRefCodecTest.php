@@ -19,6 +19,7 @@ use stdClass;
 
 #[CoversClass(DbRefCodec::class)]
 #[CoversClass(MongoDBFormat::class)]
+#[CoversClass(UnsupportedValue::class)]
 class DbRefCodecTest extends TestCase
 {
     private Codec $type;
@@ -63,6 +64,12 @@ class DbRefCodecTest extends TestCase
         yield 'no $id' => [Document::fromPHP(['$ref' => 'authors'])];
         yield 'other database' => [Document::fromPHP(['$ref' => 'authors', '$id' => 5, '$db' => 'other'])];
         yield 'invalid identifier' => [Document::fromPHP(['$ref' => 'authors', '$id' => 'five'])];
+    }
+
+    public function testOnlyObjectsOfTheReferencedClassCanBeEncoded(): void
+    {
+        self::assertTrue($this->type->canEncode(new Author()));
+        self::assertFalse($this->type->canEncode(new stdClass()));
     }
 
     public function testEncodingOtherObjectsFails(): void
