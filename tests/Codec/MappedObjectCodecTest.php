@@ -6,8 +6,8 @@ namespace Alcaeus\Tests\Metadata\Codec;
 
 use Alcaeus\Metadata\Codec\MappedObjectCodec;
 use Alcaeus\Metadata\Exception\Codec\UnsupportedValue;
+use Alcaeus\Metadata\Json\JsonFormat;
 use Alcaeus\Metadata\MetadataRegistry;
-use Alcaeus\Metadata\MongoDB\MongoDBFormat;
 use Alcaeus\Tests\Metadata\Fixtures\TestDocumentA;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -50,7 +50,7 @@ class MappedObjectCodecTest extends TestCase
     {
         $registry = new MetadataRegistry();
 
-        return new class ($registry->getMetadata(TestDocumentA::class), new MongoDBFormat(), $registry) extends MappedObjectCodec {
+        return new class ($registry->getMetadata(TestDocumentA::class), new JsonFormat(), $registry) extends MappedObjectCodec {
             public function canDecode(mixed $value): bool
             {
                 return is_array($value);

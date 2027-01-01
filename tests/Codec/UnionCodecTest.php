@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Alcaeus\Tests\Metadata\Codec;
 
+use Alcaeus\Metadata\Codec\PlainObjectCodec;
 use Alcaeus\Metadata\Codec\StringDateTimeCodec;
 use Alcaeus\Metadata\Codec\UnionCodec;
 use Alcaeus\Metadata\Exception\Codec\UnsupportedValue;
 use Alcaeus\Metadata\Json\JsonFormat;
-use Alcaeus\Metadata\Json\PlainObjectCodec;
 use Alcaeus\Metadata\MetadataRegistry;
 use DateTimeImmutable;
 use Generator;
