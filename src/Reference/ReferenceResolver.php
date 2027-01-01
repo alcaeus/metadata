@@ -17,7 +17,7 @@ interface ReferenceResolver
      * Lazy objects must not use ReflectionClass::SKIP_INITIALIZATION_ON_SERIALIZE, or they are serialised without data
      *
      * @param CollectionMetadata<T> $collection
-     * @param mixed                 $identifier The identifier as stored in the database
+     * @param mixed                 $identifier The identifier as the PHP value of the identifier property
      *
      * @return T
      *

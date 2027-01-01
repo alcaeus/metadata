@@ -23,7 +23,7 @@ final readonly class UnresolvableReferenceResolver implements ReferenceResolver
         $object = $metadata->class->newLazyGhost(
             static fn () => throw new ReferenceNotResolvable($collection),
         );
-        $metadata->identifier->setEncodedValue($object, $identifier);
+        $metadata->identifier->setDecodedValue($object, $identifier);
 
         return $object;
     }

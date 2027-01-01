@@ -228,6 +228,8 @@ metadata store:
 $store = new DocumentMetadataStore(referenceResolver: new MyReferenceResolver());
 ```
 
+The resolver receives the identifier as the value of the `#[Id]` property, not as it is stored.
+
 A resolver has to:
 
 - return the same object for the same collection and identifier, or serializing cyclic references never ends

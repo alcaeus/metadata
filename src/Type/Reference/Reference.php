@@ -49,7 +49,8 @@ abstract class Reference implements Type, HasDocumentMetadata
      */
     protected function getReference(mixed $identifier): object
     {
-        return $this->resolver->getReference($this->collection, $identifier);
+        // The resolver may read from another kind of storage, so it gets the PHP value
+        return $this->resolver->getReference($this->collection, $this->metadata->identifier->type->decode($identifier));
     }
 
     /** Returns the identifier of the object as stored in the database, without loading the object */

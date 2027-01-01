@@ -7,6 +7,7 @@ namespace Alcaeus\Metadata\Tests\Type\Reference;
 use Alcaeus\Metadata\CollectionMetadata;
 use Alcaeus\Metadata\DocumentMetadataStore;
 use Alcaeus\Metadata\Exception\Reference\MissingIdentifier;
+use Alcaeus\Metadata\Reference\ReferenceResolver;
 use Alcaeus\Metadata\Reference\UnresolvableReferenceResolver;
 use Alcaeus\Metadata\Type\Reference\Id;
 use Alcaeus\Metadata\Type\Reference\Reference;
@@ -37,6 +38,19 @@ class IdTest extends TestCase
         self::assertInstanceOf(Author::class, $author);
         self::assertSame(5, $author->id);
         self::assertTrue((new ReflectionClass(Author::class))->isUninitializedLazyObject($author));
+    }
+
+    public function testTheResolverReceivesThePhpValueOfTheIdentifier(): void
+    {
+        $resolver = $this->createMock(ReferenceResolver::class);
+        $resolver->expects(self::once())
+            ->method('getReference')
+            ->with(self::anything(), self::identicalTo(5))
+            ->willReturn(new Author());
+
+        $metadata = (new DocumentMetadataStore())->getMetadata(Author::class);
+
+        (new Id(new CollectionMetadata('authors', $metadata), $resolver))->decode('5');
     }
 
     public function testEncodingDoesNotLoadTheObject(): void
