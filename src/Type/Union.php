@@ -53,6 +53,13 @@ final readonly class Union implements Type, WrappingType
      */
     public function decode(mixed $value): mixed
     {
+        // A type that takes the value as it is wins over one that would have to convert it
+        foreach ($this->types as $type) {
+            if ($type instanceof LooseType ? $type->canDecodeExactly($value) : $type->canDecode($value)) {
+                return $type->decode($value);
+            }
+        }
+
         foreach ($this->types as $type) {
             if ($type->canDecode($value)) {
                 return $type->decode($value);

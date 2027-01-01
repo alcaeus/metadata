@@ -22,6 +22,7 @@ class EnumTest extends TestCase
         self::assertSame(Suit::Hearts, $type->decode('h'));
         self::assertFalse($type->canDecode('x'));
         self::assertFalse($type->canDecode(1));
+        self::assertTrue($type->canDecodeExactly('h'));
         self::assertFalse($type->canEncode('h'));
     }
 
@@ -31,7 +32,10 @@ class EnumTest extends TestCase
 
         self::assertSame(2, $type->encode(Priority::High));
         self::assertSame(Priority::High, $type->decode(2));
-        self::assertFalse($type->canDecode('2'));
+        self::assertSame(Priority::High, $type->decode('2'));
+        self::assertFalse($type->canDecodeExactly('2'));
+        self::assertTrue($type->canDecodeExactly(2));
+        self::assertFalse($type->canDecode('high'));
         self::assertFalse($type->canDecode(3));
     }
 

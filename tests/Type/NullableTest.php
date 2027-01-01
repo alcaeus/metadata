@@ -27,7 +27,7 @@ class NullableTest extends TestCase
         $type = new Nullable(new IntType());
 
         self::assertSame(1, $type->decode('1'));
-        self::assertSame(1, $type->encode('1'));
+        self::assertSame(1, $type->encode(1));
     }
 
     public function testWrappedTypes(): void

@@ -156,6 +156,18 @@ Unless a type is given explicitly, it is guessed from the property:
 | `A\|B`                                   | `Union`               | The first type that supports the value |
 | `mixed`, no type                         | `Raw`                 | Unchanged              |
 
+Decoding is lenient, encoding is strict: a scalar type accepts any value that converts to it without loss, and always
+produces its own type. Anything else throws `UnsupportedValueException`.
+
+| Type         | Decodes                                                      |
+|--------------|--------------------------------------------------------------|
+| `IntType`    | Integers, and strings of digits with an optional `-`         |
+| `FloatType`  | Floats, integers and numeric strings without whitespace      |
+| `BoolType`   | `true`, `false`, `0`, `1`, `'0'`, `'1'`, `'true'`, `'false'` |
+| `StringType` | Strings, integers, floats and `Stringable` objects           |
+
+A union picks the type that takes a value as it is, and only then one that has to convert it.
+
 Use `list<T>` rather than `T[]` to store a BSON array. Intersection types and enums without a backing type are not
 supported.
 

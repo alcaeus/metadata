@@ -145,6 +145,26 @@ class UnionTest extends TestCase
         yield 'bool in bool|string' => [$boolOrString, false];
     }
 
+    #[DataProvider('provideConvertedUnionValues')]
+    public function testDecodeConvertsValuesWithoutAnExactMatch(mixed $expected, TypeInfo $typeInfo, mixed $value): void
+    {
+        $type = TypeGuesser::guessType($typeInfo, new DocumentMetadataStore());
+
+        self::assertSame($expected, $type->decode($value));
+    }
+
+    public static function provideConvertedUnionValues(): Generator
+    {
+        $intOrFloat = TypeInfo::union(TypeInfo::int(), TypeInfo::float());
+
+        yield 'integer string in int|float' => [1, $intOrFloat, '1'];
+        yield 'fraction string in int|float' => [1.5, $intOrFloat, '1.5'];
+
+        $intOrBool = TypeInfo::union(TypeInfo::int(), TypeInfo::bool());
+
+        yield 'word in int|bool' => [true, $intOrBool, 'true'];
+    }
+
     /** Creates a union type that accepts an object or a UTC Date Time */
     private function createUnionType(): Union
     {
