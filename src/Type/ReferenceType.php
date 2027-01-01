@@ -9,7 +9,7 @@ use Symfony\Component\TypeInfo\Type\ObjectType;
 /**
  * Describes a link to an object in a store
  *
- * @template-extends ObjectType<class-string>
+ * @template-extends ObjectType<object>
  */
 class ReferenceType extends ObjectType
 {

@@ -19,7 +19,7 @@ class Field
 {
     private static TypeResolver $typeResolver;
 
-    /** @param Type|string|null $type Replaces the type of the property, e.g. "list<string>" */
+    /** @param Type<mixed>|string|null $type Replaces the type of the property, e.g. "list<string>" */
     public function __construct(
         public readonly ?string $fieldName = null,
         public readonly Type|string|null $type = null,
@@ -35,6 +35,7 @@ class Field
         );
     }
 
+    /** @return Type<mixed> */
     protected function resolveType(ReflectionProperty $reflectionProperty): Type
     {
         if (is_string($this->type)) {

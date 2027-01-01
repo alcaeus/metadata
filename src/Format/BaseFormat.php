@@ -56,6 +56,7 @@ abstract class BaseFormat implements Format
         $this->codecs[$className] = $codec;
     }
 
+    /** @param Type<mixed> $type */
     public function codecFor(Type $type, MetadataRegistry $registry): Codec
     {
         return match (true) {
@@ -147,7 +148,7 @@ abstract class BaseFormat implements Format
         return $type->isList() ? $this->listCodec($itemCodec) : $this->mapCodec($itemCodec);
     }
 
-    /** @param Type\ObjectType<class-string> $type */
+    /** @param Type\ObjectType<object> $type */
     private function objectTypeCodec(Type\ObjectType $type, MetadataRegistry $registry): Codec
     {
         $className = $type->getClassName();
@@ -220,7 +221,7 @@ abstract class BaseFormat implements Format
         return $parent === false || $this->hasOnlyPublicState($parent);
     }
 
-    /** @param Type\UnionType<Type> $type */
+    /** @param Type\UnionType<Type<mixed>> $type */
     private function unionCodec(Type\UnionType $type, MetadataRegistry $registry): Codec
     {
         $codecs = array_map(

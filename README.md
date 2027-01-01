@@ -33,7 +33,7 @@ Depending on what you use:
 
 - `MongoDBFormat` needs `ext-mongodb` and [`mongodb/mongodb`](https://github.com/mongodb/mongo-php-library), both 2.1
   or higher
-- UUID properties need [`symfony/uid`](https://github.com/symfony/uid) 7.3 or higher
+- UUID properties need [`symfony/uid`](https://github.com/symfony/uid) 7.3 or 8
 
 ## Installation
 

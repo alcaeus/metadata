@@ -12,11 +12,13 @@ use function sprintf;
 
 class UnsupportedType extends InvalidArgumentException implements MetadataException
 {
+    /** @param Type<mixed> $type */
     public static function intersection(Type $type): self
     {
         return new self(sprintf('Intersection types are not supported: "%s".', $type));
     }
 
+    /** @param Type<mixed> $type */
     public static function builtin(Type $type): self
     {
         return new self(sprintf('Type "%s" is not supported.', $type));
