@@ -7,12 +7,16 @@ namespace Alcaeus\Tests\Metadata\Codec;
 use Alcaeus\Metadata\Codec\ReferenceCodec;
 use Alcaeus\Metadata\Exception\Codec\UnsupportedValue;
 use Alcaeus\Metadata\Exception\Reference\MissingIdentifier;
+use Alcaeus\Metadata\Exception\Reference\NotReferenceable;
+use Alcaeus\Metadata\Exception\Store\StoreClassMismatch;
 use Alcaeus\Metadata\MetadataRegistry;
 use Alcaeus\Metadata\MongoDB\MongoDBFormat;
 use Alcaeus\Metadata\Reference\ReferenceResolver;
 use Alcaeus\Metadata\Reference\UnresolvableReferenceResolver;
 use Alcaeus\Metadata\StoreMetadata;
+use Alcaeus\Metadata\Type\ReferenceType;
 use Alcaeus\Tests\Metadata\Fixtures\Author;
+use Alcaeus\Tests\Metadata\Fixtures\DocumentWithoutId;
 use Alcaeus\Tests\Metadata\Fixtures\NullableIdentifier;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -21,18 +25,20 @@ use stdClass;
 
 #[CoversClass(ReferenceCodec::class)]
 #[CoversClass(MissingIdentifier::class)]
+#[CoversClass(NotReferenceable::class)]
+#[CoversClass(StoreClassMismatch::class)]
 class ReferenceCodecTest extends TestCase
 {
-    private ReferenceCodec $type;
+    private ReferenceCodec $codec;
 
     protected function setUp(): void
     {
-        $this->type = $this->createType(Author::class);
+        $this->codec = $this->createCodec(Author::class);
     }
 
     public function testDecodeCreatesUnloadedObject(): void
     {
-        $author = $this->type->decode(5);
+        $author = $this->codec->decode(5);
 
         self::assertInstanceOf(Author::class, $author);
         self::assertSame(5, $author->id);
@@ -47,51 +53,63 @@ class ReferenceCodecTest extends TestCase
             ->with(self::anything(), self::identicalTo(5))
             ->willReturn(new Author());
 
-        $this->createType(Author::class, $resolver)->decode('5');
+        $this->createCodec(Author::class, $resolver)->decode('5');
     }
 
     public function testEncodingDoesNotLoadTheObject(): void
     {
-        self::assertSame(5, $this->type->encode($this->type->decode(5)));
+        self::assertSame(5, $this->codec->encode($this->codec->decode(5)));
     }
 
     public function testInvalidIdentifierCannotBeDecoded(): void
     {
-        self::assertFalse($this->type->canDecode('five'));
+        self::assertFalse($this->codec->canDecode('five'));
 
         $this->expectException(UnsupportedValue::class);
-        $this->type->decode('five');
+        $this->codec->decode('five');
     }
 
     public function testOnlyObjectsOfTheTargetClassCanBeEncoded(): void
     {
-        self::assertFalse($this->type->canEncode(new stdClass()));
+        self::assertFalse($this->codec->canEncode(new stdClass()));
 
         $this->expectException(UnsupportedValue::class);
-        $this->type->encode(new stdClass());
+        $this->codec->encode(new stdClass());
     }
 
     public function testEncodingObjectWithoutIdentifierFails(): void
     {
         $this->expectException(MissingIdentifier::class);
-        $this->type->encode(new Author());
+        $this->codec->encode(new Author());
     }
 
     public function testEncodingObjectWithNullIdentifierFails(): void
     {
         $this->expectException(MissingIdentifier::class);
-        $this->createType(NullableIdentifier::class)->encode(new NullableIdentifier());
+        $this->createCodec(NullableIdentifier::class)->encode(new NullableIdentifier());
+    }
+
+    public function testClassesWithoutIdentifierCannotBeReferenced(): void
+    {
+        $this->expectException(NotReferenceable::class);
+        $this->createCodec(DocumentWithoutId::class)->canDecode(1);
+    }
+
+    public function testTheTargetStoreHasToHoldTheClass(): void
+    {
+        $registry = new MetadataRegistry();
+        $registry->addStore(new StoreMetadata('authors', NullableIdentifier::class, new MongoDBFormat()));
+
+        $this->expectException(StoreClassMismatch::class);
+        (new ReferenceCodec(new ReferenceType(Author::class, 'authors'), new MongoDBFormat(), $registry))->decode(5);
     }
 
     /** @param class-string $className */
-    private function createType(string $className, ?ReferenceResolver $resolver = null): ReferenceCodec
+    private function createCodec(string $className, ?ReferenceResolver $resolver = null): ReferenceCodec
     {
         $registry = new MetadataRegistry(referenceResolver: $resolver ?? new UnresolvableReferenceResolver());
+        $registry->addStore(new StoreMetadata('authors', $className, new MongoDBFormat()));
 
-        return new ReferenceCodec(
-            new StoreMetadata('authors', $registry->getMetadata($className)),
-            new MongoDBFormat(),
-            $registry,
-        );
+        return new ReferenceCodec(new ReferenceType($className, 'authors'), new MongoDBFormat(), $registry);
     }
 }

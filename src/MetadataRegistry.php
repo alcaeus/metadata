@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace Alcaeus\Metadata;
 
 use Alcaeus\Graph\Graph;
+use Alcaeus\Metadata\Codec\HydratingCodec;
 use Alcaeus\Metadata\Exception\Loader\UnmappedClass;
+use Alcaeus\Metadata\Exception\Store\DuplicateStore;
+use Alcaeus\Metadata\Exception\Store\UnknownStore;
 use Alcaeus\Metadata\Loader\AttributeLoader;
 use Alcaeus\Metadata\Loader\Loader;
 use Alcaeus\Metadata\Reference\ReferenceResolver;
@@ -15,16 +18,45 @@ use Symfony\Component\TypeInfo\Type;
 
 use function class_exists;
 
-final readonly class MetadataRegistry
+final class MetadataRegistry
 {
     /** @var Graph<ObjectMetadata<object>, FieldMetadata> $graph */
-    private Graph $graph;
+    private readonly Graph $graph;
+
+    /** @var array<string, StoreMetadata<object>> */
+    private array $stores = [];
 
     public function __construct(
-        private Loader $loader = new AttributeLoader(),
-        public ReferenceResolver $referenceResolver = new UnresolvableReferenceResolver(),
+        private readonly Loader $loader = new AttributeLoader(),
+        public readonly ReferenceResolver $referenceResolver = new UnresolvableReferenceResolver(),
     ) {
         $this->graph = new Graph();
+    }
+
+    /** @param StoreMetadata<object> $store */
+    public function addStore(StoreMetadata $store): void
+    {
+        if (isset($this->stores[$store->name])) {
+            throw new DuplicateStore($store->name);
+        }
+
+        $this->stores[$store->name] = $store;
+    }
+
+    /** @return StoreMetadata<object> */
+    public function getStore(string $name): StoreMetadata
+    {
+        return $this->stores[$name] ?? throw new UnknownStore($name);
+    }
+
+    /** Returns the codec for the objects of a store */
+    public function getCodec(string $storeName): HydratingCodec
+    {
+        $store = $this->getStore($storeName);
+        $codec = $store->format->codecFor(Type::object($store->className), $this);
+
+        // A format may have a codec of its own registered for the class
+        return $codec instanceof HydratingCodec ? $codec : throw new UnmappedClass($store->className);
     }
 
     /**

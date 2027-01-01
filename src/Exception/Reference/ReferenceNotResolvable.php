@@ -17,8 +17,8 @@ class ReferenceNotResolvable extends RuntimeException implements MetadataExcepti
     {
         parent::__construct(sprintf(
             'Cannot load a reference to class "%s" in store "%s" without a reference resolver.',
-            $store->objectMetadata->className,
-            $store->storeName,
+            $store->className,
+            $store->name,
         ));
     }
 }

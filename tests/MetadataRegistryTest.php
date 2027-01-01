@@ -13,15 +13,15 @@ use Alcaeus\Metadata\MongoDB\ObjectCodec;
 use Alcaeus\Metadata\ObjectMetadata;
 use Alcaeus\Tests\Metadata\Fixtures\CycleA;
 use Alcaeus\Tests\Metadata\Fixtures\CycleB;
-use Alcaeus\Tests\Metadata\Fixtures\DocumentWithoutId;
+use Alcaeus\Tests\Metadata\Fixtures\ScalarReference;
 use Alcaeus\Tests\Metadata\Fixtures\SelfReferencing;
 use Alcaeus\Tests\Metadata\Fixtures\UnmappedObjectField;
+use InvalidArgumentException;
 use MongoDB\BSON\Document as BSONDocument;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionProperty;
-use RuntimeException;
 use stdClass;
 use Symfony\Component\TypeInfo\Type;
 
@@ -90,14 +90,14 @@ class MetadataRegistryTest extends TestCase
 
     public function testMappingErrorsAreThrownOnEveryAccess(): void
     {
-        $metadata = (new MetadataRegistry())->getMetadata(DocumentWithoutId::class);
+        $metadata = (new MetadataRegistry())->getMetadata(ScalarReference::class);
 
         for ($i = 0; $i < 2; $i++) {
             try {
                 $metadata->fields;
                 self::fail('Expected an exception');
-            } catch (RuntimeException $e) {
-                self::assertStringContainsString('No identifier defined', $e->getMessage());
+            } catch (InvalidArgumentException $e) {
+                self::assertStringContainsString('can be referenced', $e->getMessage());
             }
         }
     }

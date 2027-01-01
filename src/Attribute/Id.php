@@ -10,10 +10,10 @@ use Symfony\Component\TypeInfo\Type;
 #[Attribute(Attribute::TARGET_PROPERTY)]
 final class Id extends Field
 {
-    public function __construct(Type|string|null $type = null)
+    public function __construct(Type|string|null $type = null, ?string $fieldName = null)
     {
         parent::__construct(
-            fieldName: '_id',
+            fieldName: $fieldName,
             type: $type,
         );
     }

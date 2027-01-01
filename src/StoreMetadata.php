@@ -4,13 +4,20 @@ declare(strict_types=1);
 
 namespace Alcaeus\Metadata;
 
-/** @template T of object */
+use Alcaeus\Metadata\Format\Format;
+
+/**
+ * A mapped class in a particular place, such as a table, a collection or a web service endpoint
+ *
+ * @template T of object
+ */
 final readonly class StoreMetadata implements Metadata
 {
-    /** @param ObjectMetadata<T> $objectMetadata */
+    /** @param class-string<T> $className */
     public function __construct(
-        public string $storeName,
-        public ObjectMetadata $objectMetadata,
+        public string $name,
+        public string $className,
+        public Format $format,
     ) {
     }
 }

@@ -9,6 +9,7 @@ use Alcaeus\Metadata\MetadataRegistry;
 use Alcaeus\Metadata\MongoDB\MongoDBFormat;
 use Alcaeus\Metadata\MongoDB\ObjectCodec;
 use Alcaeus\Metadata\ObjectMetadata;
+use Alcaeus\Tests\Metadata\Fixtures\DocumentWithoutId;
 use Alcaeus\Tests\Metadata\Fixtures\TestDocumentA;
 use MongoDB\BSON\Document as BSONDocument;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -194,5 +195,17 @@ class ObjectCodecTest extends TestCase
         $object = $this->documentType->decode(BSONDocument::fromPHP(['_id' => 1, 'fullName' => 'Stored Name']));
 
         self::assertSame('Stored Name', unserialize(serialize($object))->name);
+    }
+
+    public function testObjectsWithoutIdentifierCanBeEncodedAndDecoded(): void
+    {
+        $codec = new ObjectCodec($this->getMetadataForClass(DocumentWithoutId::class), new MongoDBFormat(), new MetadataRegistry());
+        $object = new DocumentWithoutId();
+        $object->name = 'Ada';
+
+        $decoded = $codec->decode($codec->encode($object));
+
+        self::assertInstanceOf(DocumentWithoutId::class, $decoded);
+        self::assertSame('Ada', $decoded->name);
     }
 }
