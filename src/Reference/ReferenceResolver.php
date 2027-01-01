@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Alcaeus\Metadata\Reference;
 
+use Alcaeus\Metadata\MetadataRegistry;
 use Alcaeus\Metadata\StoreMetadata;
 
 /**
@@ -18,10 +19,11 @@ interface ReferenceResolver
      *
      * @param StoreMetadata<T> $store
      * @param mixed                 $identifier The identifier as the PHP value of the identifier property
+     * @param MetadataRegistry $registry   The registry the referencing object was mapped with
      *
      * @return T
      *
      * @template T of object
      */
-    public function getReference(StoreMetadata $store, mixed $identifier): object;
+    public function getReference(StoreMetadata $store, mixed $identifier, MetadataRegistry $registry): object;
 }

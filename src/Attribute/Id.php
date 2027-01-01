@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 namespace Alcaeus\Metadata\Attribute;
 
-use Alcaeus\Metadata\Type\Type;
 use Attribute;
+use Symfony\Component\TypeInfo\Type;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
 final class Id extends Field
 {
-    /** @param Type<*, *>|null $type */
-    public function __construct(?Type $type = null)
+    public function __construct(Type|string|null $type = null)
     {
         parent::__construct(
             fieldName: '_id',

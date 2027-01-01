@@ -4,48 +4,31 @@ declare(strict_types=1);
 
 namespace Alcaeus\Tests\Metadata\Attribute;
 
-use Alcaeus\Metadata\Attribute\Field;
 use Alcaeus\Metadata\Attribute\Id;
 use Alcaeus\Metadata\FieldMetadata;
-use Alcaeus\Metadata\MetadataRegistry;
-use Alcaeus\Metadata\Type\DateTime;
-use Alcaeus\Metadata\Type\StringType;
 use Alcaeus\Tests\Metadata\Attribute\Fixtures\TestDocument;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
+use Symfony\Component\TypeInfo\Type;
 
 #[CoversClass(Id::class)]
 class IdTest extends TestCase
 {
-    private MetadataRegistry $registry;
-
-    protected function setUp(): void
-    {
-        $this->registry = new MetadataRegistry();
-    }
-
     public function testIdMapping(): void
     {
-        $reflectionProperty = new ReflectionProperty(TestDocument::class, 'field');
-        $field = new Id();
-
-        $metadata = $field->createMetadata($reflectionProperty, $this->registry);
+        $metadata = (new Id())->createMetadata(new ReflectionProperty(TestDocument::class, 'field'));
 
         self::assertInstanceOf(FieldMetadata::class, $metadata);
         self::assertSame('field', $metadata->propertyName);
         self::assertSame('_id', $metadata->fieldName);
-        self::assertInstanceOf(StringType::class, $metadata->type);
+        self::assertEquals(Type::string(), $metadata->type);
     }
 
     public function testIdFieldWithExplicitType(): void
     {
-        $reflectionProperty = new ReflectionProperty(TestDocument::class, 'field');
-        $field = new Field(type: new DateTime());
+        $metadata = (new Id('int'))->createMetadata(new ReflectionProperty(TestDocument::class, 'field'));
 
-        $metadata = $field->createMetadata($reflectionProperty, $this->registry);
-
-        self::assertInstanceOf(FieldMetadata::class, $metadata);
-        self::assertInstanceOf(DateTime::class, $metadata->type);
+        self::assertEquals(Type::int(), $metadata->type);
     }
 }

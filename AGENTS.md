@@ -20,9 +20,12 @@ is needed.
 
 ## Layout
 
-- `src/Attribute`: `#[Document]`, `#[Field]`, `#[Id]`, `#[IdReference]` and `#[DbReference]`, which build the metadata
+- `src/Attribute`: `#[MappedObject]`, `#[Field]`, `#[Id]`, `#[IdReference]` and `#[DbReference]`, which build the metadata
 - `src/Loader`: the `Loader` interface and `AttributeLoader`
-- `src/Type`: codecs, and `TypeGuesser`, which maps property types to them
+- `src/Codec`: the `Codec` interface and the codecs that all formats share
+- `src/Format`: the `Format` interface, and `BaseFormat`, which picks codecs for types
+- `src/MongoDB`: the BSON format and its codecs
+- `src/Type`: type descriptions that `symfony/type-info` does not have, such as references
 - `src/Reference`: the `ReferenceResolver` interface and the default resolver
 - `src/MetadataRegistry.php`: loads metadata and links classes in a graph
 - `tests`: PHPUnit tests mirroring `src`, with fixtures in `Fixtures` directories
@@ -31,11 +34,11 @@ is needed.
 
 - Metadata loading must stay lazy, so that classes can reference themselves or each other. Reading
   `ObjectMetadata::$className` must not load the metadata, and `Loader::isMapped()` must be cheap.
-- A type that delegates to other types implements `WrappingType`, and a type that links to a document class implements
-  `HasObjectMetadata`. The store relies on both to connect classes.
+- Metadata describes types and never names a codec. Only a format does.
+- The registry walks the types of the fields to connect classes, so a new wrapping type has to be handled there.
 - Loading referenced objects and tracking their identity belong to the `ReferenceResolver` implementation, not to this
   library. Encoding a reference must not load the referenced object.
-- A new property type needs a `Type` implementation, a mapping in `TypeGuesser`, tests for both, and a row in the types
+- A new property type needs a `Codec` implementation, a mapping in the formats, tests for both, and a row in the types
   table of the README.
 - Keep `// phpcs:disable` and `// phpcs:enable` comments around property hooks, as in `src/ObjectMetadata.php`.
 - Import functions with `use function` statements at the top of the file.

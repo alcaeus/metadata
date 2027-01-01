@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Alcaeus\Tests\Metadata\Fixtures;
 
+use Alcaeus\Metadata\MetadataRegistry;
+use Alcaeus\Metadata\MongoDB\MongoDBFormat;
+use Alcaeus\Metadata\MongoDB\ObjectCodec;
 use Alcaeus\Metadata\Reference\ReferenceResolver;
 use Alcaeus\Metadata\StoreMetadata;
-use Alcaeus\Metadata\Type\ObjectCodec;
 use MongoDB\BSON\Document as BSONDocument;
 
 use function assert;
@@ -35,7 +37,7 @@ class IdentityMapReferenceResolver implements ReferenceResolver
      *
      * @template T of object
      */
-    public function getReference(StoreMetadata $store, mixed $identifier): object
+    public function getReference(StoreMetadata $store, mixed $identifier, MetadataRegistry $registry): object
     {
         assert(is_int($identifier));
         $metadata = $store->objectMetadata;
@@ -48,11 +50,12 @@ class IdentityMapReferenceResolver implements ReferenceResolver
         }
 
         $object = $metadata->class->newLazyGhost(
-            function (object $object) use ($metadata, $identifier): void {
-                ObjectCodec::hydrate($metadata, $object, BSONDocument::fromPHP($this->documents[$identifier]));
+            function (object $object) use ($metadata, $identifier, $registry): void {
+                (new ObjectCodec($metadata, new MongoDBFormat(), $registry))
+                    ->hydrate($object, BSONDocument::fromPHP($this->documents[$identifier]));
             },
         );
-        $metadata->identifier->setDecodedValue($object, $identifier);
+        $metadata->identifier->setValue($object, $identifier);
         $this->register($store->storeName, $identifier, $object);
 
         return $object;

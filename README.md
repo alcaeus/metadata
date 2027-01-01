@@ -9,13 +9,14 @@
 > The API may change significantly between versions. Use at your own risk.
 
 A library to parse and manage mapping metadata for PHP classes stored in MongoDB. It reads attributes and property
-types, and provides codecs to convert between objects and BSON.
+types, and a format provides the codecs to convert between objects and what is stored. MongoDB's BSON is the only format
+so far.
 
 ## Features
 
 - **Attribute mapping**: Map classes with `#[MappedObject]`, `#[Id]` and `#[Field]`
-- **Type guessing**: Field types are derived from native and PHPDoc property types
-- **BSON codecs**: Every type implements `MongoDB\Codec\Codec`
+- **Property types**: Field types come from native and PHPDoc property types, described with `symfony/type-info`
+- **Formats**: A format turns those types into codecs, such as `MongoDBFormat` for BSON
 - **Lazy loading**: Metadata is loaded on first use, and decoded documents are lazy objects
 - **References**: Store a link to a document in another collection instead of embedding it
 - **Class graph**: Classes may refer to themselves or to each other
@@ -109,13 +110,14 @@ once the metadata is first used.
 
 ### Encoding and Decoding
 
-`Type\ObjectCodec` is a `MongoDB\Codec\DocumentCodec` built from the metadata of a class:
+`MongoDB\ObjectCodec` is a `MongoDB\Codec\DocumentCodec` built from the metadata of a class:
 
 ```php
-use Alcaeus\Metadata\Type\ObjectCodec;
+use Alcaeus\Metadata\MongoDB\MongoDBFormat;
+use Alcaeus\Metadata\MongoDB\ObjectCodec;
 use MongoDB\BSON\ObjectId;
 
-$codec = new ObjectCodec($metadata);
+$codec = new ObjectCodec($metadata, new MongoDBFormat(), $registry);
 
 $user = new User(new ObjectId(), 'Alice');
 $user->addresses = [new Address(1, 'Berlin')];
@@ -134,51 +136,57 @@ As it is a regular codec, it can also be passed to a collection from
 [`mongodb/mongodb`](https://github.com/mongodb/mongo-php-library):
 
 ```php
-$store = $client->getCollection('app', 'users', ['codec' => $codec]);
+$collection = $client->getCollection('app', 'users', ['codec' => $codec]);
 ```
 
 ## Types
 
-Unless a type is given explicitly, it is guessed from the property:
+The type of a field is the type of the property. A format picks the codec for it:
 
-| PHP type                                 | Type                  | Stored as              |
-|------------------------------------------|-----------------------|------------------------|
-| `bool`, `int`, `float`, `string`         | `BoolType`, `IntType`, `FloatType`, `StringType` | The matching BSON type |
-| `MongoDB\BSON\ObjectId`                  | `ObjectId`            | ObjectId               |
-| `DateTime`, `DateTimeImmutable`          | `DateTime`            | UTC datetime           |
-| `DateTimeInterface`                      | `DateTime`            | UTC datetime, decoded as `DateTimeImmutable` |
-| Backed enum                              | `Enum`                | Backing value          |
-| Class with `#[MappedObject]`                 | `ObjectCodec`         | Embedded document      |
-| Any other class, `object`                | `PlainObject`          | Embedded document of its public properties |
-| `list<T>`                                | `PackedArray`         | Array                  |
-| `array`, `array<K, T>`, `T[]`            | `Hash`                | Embedded document      |
-| `?T`                                     | `Nullable`            | `null` or the type of `T` |
-| `A\|B`                                   | `Union`               | The first type that supports the value |
-| `mixed`, no type                         | `Raw`                 | Unchanged              |
+| PHP type                                 | `MongoDBFormat` codec  | Stored as              |
+|------------------------------------------|------------------------|------------------------|
+| `bool`, `int`, `float`, `string`         | `BoolCodec`, `IntCodec`, `FloatCodec`, `StringCodec` | The matching BSON type |
+| `MongoDB\BSON\ObjectId`                  | `ObjectIdCodec`        | ObjectId               |
+| `DateTime`, `DateTimeImmutable`          | `DateTimeCodec`        | UTC datetime           |
+| `DateTimeInterface`                      | `DateTimeCodec`        | UTC datetime, decoded as `DateTimeImmutable` |
+| Backed enum                              | `EnumCodec`            | Backing value          |
+| Class with `#[MappedObject]`             | `ObjectCodec`          | Embedded document      |
+| Any other class, `object`                | `PlainObjectCodec`     | Embedded document of its public properties |
+| `list<T>`                                | `ListCodec`            | Array                  |
+| `array`, `array<K, T>`, `T[]`            | `MapCodec`             | Embedded document      |
+| `?T`                                     | `NullableCodec`        | `null` or the type of `T` |
+| `A\|B`                                   | `UnionCodec`           | The first type that supports the value |
+| `mixed`, no type                         | `MixedCodec`           | Unchanged              |
 
-Decoding is lenient, encoding is strict: a scalar type accepts any value that converts to it without loss, and always
-produces its own type. Anything else throws `UnsupportedValueException`.
+Decoding is lenient, encoding is strict: a scalar codec accepts any value that converts to its type without loss, and
+always produces that type. Anything else throws `UnsupportedValue`.
 
-| Type         | Decodes                                                      |
-|--------------|--------------------------------------------------------------|
-| `IntType`    | Integers, and strings of digits with an optional `-`         |
-| `FloatType`  | Floats, integers and numeric strings without whitespace      |
-| `BoolType`   | `true`, `false`, `0`, `1`, `'0'`, `'1'`, `'true'`, `'false'` |
-| `StringType` | Strings, integers, floats and `Stringable` objects           |
+| Codec         | Decodes                                                      |
+|---------------|--------------------------------------------------------------|
+| `IntCodec`    | Integers, and strings of digits with an optional `-`         |
+| `FloatCodec`  | Floats, integers and numeric strings without whitespace      |
+| `BoolCodec`   | `true`, `false`, `0`, `1`, `'0'`, `'1'`, `'true'`, `'false'` |
+| `StringCodec` | Strings, integers, floats and `Stringable` objects           |
 
 A union picks the type that takes a value as it is, and only then one that has to convert it.
 
 Use `list<T>` rather than `T[]` to store a BSON array. Intersection types and enums without a backing type are not
 supported.
 
-To override the guessed type, pass an instance of `Alcaeus\Metadata\Type\Type`:
+To override the type of the property, pass a type in PHPDoc syntax, or a `Symfony\Component\TypeInfo\Type`. Class names
+are resolved like in the file of the property, so fully qualified names need a leading backslash:
 
 ```php
-use Alcaeus\Metadata\Type\PackedArray;
-use Alcaeus\Metadata\Type\StringType;
-
-#[Field(type: new PackedArray(new StringType()))]
+#[Field(type: 'list<string>')]
 public array $tags = [];
+```
+
+To store a class in your own way, register a codec for it with the format. It has to implement
+`Alcaeus\Metadata\Codec\Codec`:
+
+```php
+$format = new MongoDBFormat();
+$format->register(Money::class, new MoneyCodec());
 ```
 
 ## References
@@ -222,7 +230,7 @@ documents are not saved automatically.
 ### Resolving References
 
 The library only maps references: loading the referenced objects is up to a `ReferenceResolver`, which is passed to the
-metadata store:
+metadata registry:
 
 ```php
 $registry = new MetadataRegistry(referenceResolver: new MyReferenceResolver());
@@ -236,7 +244,7 @@ A resolver has to:
 - not use `ReflectionClass::SKIP_INITIALIZATION_ON_SERIALIZE` for lazy objects, or they are serialized without data
 - keep track of root documents itself, so that references back to them resolve to the same object
 
-`Type\ObjectCodec::hydrate()` can be used to fill a lazy object from a BSON document. See
+The resolver also receives the registry. `MongoDB\ObjectCodec::hydrate()` can be used to fill a lazy object from a BSON document. See
 [`IdentityMapReferenceResolver`](tests/Fixtures/IdentityMapReferenceResolver.php) for a minimal example.
 
 Without a resolver, referenced objects only know their identifier, and accessing anything else throws
@@ -245,7 +253,7 @@ Without a resolver, referenced objects only know their identifier, and accessing
 ## Custom Loaders
 
 `MetadataRegistry` uses `AttributeLoader` by default. To map classes in another way, implement
-`Alcaeus\Metadata\Loader\Loader` and pass it to the store:
+`Alcaeus\Metadata\Loader\Loader` and pass it to the registry:
 
 ```php
 $registry = new MetadataRegistry(new MyLoader());
@@ -278,7 +286,8 @@ vendor/bin/phpcbf
   [`alcaeus/graph`](https://github.com/alcaeus/graph) graph
 - **Loader**: Builds the metadata for a class
 - **ObjectMetadata/FieldMetadata**: Describe a mapped class and its properties
-- **Type**: Codecs that convert values between PHP and BSON
+- **Format**: Picks the codecs for the types of a kind of storage
+- **Codec**: Converts values between PHP and what is stored
 - **ReferenceResolver**: Provides the objects for references
 
 ## License

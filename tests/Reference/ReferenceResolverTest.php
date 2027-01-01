@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace Alcaeus\Tests\Metadata\Reference;
 
 use Alcaeus\Metadata\MetadataRegistry;
-use Alcaeus\Metadata\Type\ObjectCodec;
+use Alcaeus\Metadata\MongoDB\MongoDBFormat;
+use Alcaeus\Metadata\MongoDB\ObjectCodec;
 use Alcaeus\Tests\Metadata\Fixtures\Author;
 use Alcaeus\Tests\Metadata\Fixtures\IdentityMapReferenceResolver;
 use MongoDB\BSON\Document as BSONDocument;
@@ -55,6 +56,6 @@ class ReferenceResolverTest extends TestCase
     {
         $registry = new MetadataRegistry(referenceResolver: $resolver);
 
-        return (new ObjectCodec($registry->getMetadata(Author::class)))->decode(BSONDocument::fromPHP(self::DOCUMENTS[1]));
+        return (new ObjectCodec($registry->getMetadata(Author::class), new MongoDBFormat(), $registry))->decode(BSONDocument::fromPHP(self::DOCUMENTS[1]));
     }
 }

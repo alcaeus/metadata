@@ -1,0 +1,51 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Alcaeus\Metadata\MongoDB;
+
+use Alcaeus\Metadata\Codec\Codec;
+use DateTime as NativeDateTime;
+use DateTimeImmutable;
+use DateTimeInterface;
+use DateTimeZone;
+use MongoDB\BSON\UTCDateTime;
+use MongoDB\Codec\DecodeIfSupported;
+use MongoDB\Codec\EncodeIfSupported;
+
+use function date_default_timezone_get;
+
+/** @template DateTimeType of NativeDateTime|DateTimeImmutable */
+final readonly class DateTimeCodec implements Codec
+{
+    /** @use DecodeIfSupported<UTCDateTime, DateTimeType> */
+    use DecodeIfSupported;
+    /** @use EncodeIfSupported<UTCDateTime, DateTimeType> */
+    use EncodeIfSupported;
+
+    /** @param class-string<DateTimeType> $dateTimeClass */
+    public function __construct(private string $dateTimeClass = DateTimeImmutable::class)
+    {
+    }
+
+    public function canDecode(mixed $value): bool
+    {
+        return $value instanceof UTCDateTime;
+    }
+
+    public function canEncode(mixed $value): bool
+    {
+        return $value instanceof DateTimeInterface;
+    }
+
+    public function decode(mixed $value): NativeDateTime|DateTimeImmutable
+    {
+        return $this->dateTimeClass::createFromInterface($value->toDateTime())
+            ->setTimezone(new DateTimeZone(date_default_timezone_get()));
+    }
+
+    public function encode(mixed $value): UTCDateTime
+    {
+        return new UTCDateTime($value);
+    }
+}

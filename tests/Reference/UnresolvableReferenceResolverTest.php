@@ -19,7 +19,7 @@ class UnresolvableReferenceResolverTest extends TestCase
     public function testOnlyTheIdentifierCanBeAccessed(): void
     {
         $store = new StoreMetadata('authors', (new MetadataRegistry())->getMetadata(Author::class));
-        $author = (new UnresolvableReferenceResolver())->getReference($store, 5);
+        $author = (new UnresolvableReferenceResolver())->getReference($store, 5, new MetadataRegistry());
 
         self::assertSame(5, $author->id);
 
