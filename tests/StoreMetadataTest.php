@@ -6,9 +6,9 @@ namespace Alcaeus\Tests\Metadata;
 
 use Alcaeus\Metadata\Exception\Store\DuplicateStore;
 use Alcaeus\Metadata\Exception\Store\UnknownStore;
+use Alcaeus\Metadata\Json\JsonFormat;
+use Alcaeus\Metadata\Json\ObjectCodec;
 use Alcaeus\Metadata\MetadataRegistry;
-use Alcaeus\Metadata\MongoDB\MongoDBFormat;
-use Alcaeus\Metadata\MongoDB\ObjectCodec;
 use Alcaeus\Metadata\StoreMetadata;
 use Alcaeus\Tests\Metadata\Fixtures\TestDocumentA;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -23,8 +23,8 @@ class StoreMetadataTest extends TestCase
     public function testStoresAreRegisteredByName(): void
     {
         $registry = new MetadataRegistry();
-        $users = new StoreMetadata('users', TestDocumentA::class, new MongoDBFormat());
-        $archive = new StoreMetadata('archived_users', TestDocumentA::class, new MongoDBFormat());
+        $users = new StoreMetadata('users', TestDocumentA::class, new JsonFormat());
+        $archive = new StoreMetadata('archived_users', TestDocumentA::class, new JsonFormat());
         $registry->addStore($users);
         $registry->addStore($archive);
 
@@ -36,10 +36,10 @@ class StoreMetadataTest extends TestCase
     public function testStoreNamesAreUnique(): void
     {
         $registry = new MetadataRegistry();
-        $registry->addStore(new StoreMetadata('users', TestDocumentA::class, new MongoDBFormat()));
+        $registry->addStore(new StoreMetadata('users', TestDocumentA::class, new JsonFormat()));
 
         $this->expectException(DuplicateStore::class);
-        $registry->addStore(new StoreMetadata('users', TestDocumentA::class, new MongoDBFormat()));
+        $registry->addStore(new StoreMetadata('users', TestDocumentA::class, new JsonFormat()));
     }
 
     public function testUnknownStore(): void

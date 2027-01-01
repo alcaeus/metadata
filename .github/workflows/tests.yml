@@ -63,3 +63,31 @@ jobs:
 
     - name: Run test suite
       run: vendor/bin/phpunit
+
+  tests-without-mongodb:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v7
+
+    # Not the shared setup action, which installs ext-mongodb
+    - name: Setup PHP
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: '8.4'
+        extensions: ':mongodb'
+        coverage: none
+
+    - name: Check that ext-mongodb is disabled
+      run: |
+        php -r 'exit(extension_loaded("mongodb") ? 1 : 0);'
+
+    - name: Install Composer dependencies without MongoDB
+      run: composer remove --dev --no-interaction --no-progress ext-mongodb mongodb/mongodb
+
+    - name: Run the core test suite
+      run: vendor/bin/phpunit --testsuite core
