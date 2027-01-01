@@ -6,80 +6,94 @@ namespace Alcaeus\Tests\Metadata\Type;
 
 use Alcaeus\Metadata\Type\StringType;
 use Generator;
+use MongoDB\Exception\UnsupportedValueException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-
-use function restore_error_handler;
-use function set_error_handler;
-
-use const E_WARNING;
+use Stringable;
 
 #[CoversClass(StringType::class)]
 class StringTypeTest extends TestCase
 {
-    public static function provideValues(): Generator
+    public static function provideDecodableValues(): Generator
     {
         yield 'string' => ['test', 'test'];
         yield 'int' => ['123', 123];
         yield 'float' => ['123.45', 123.45];
-        yield 'bool true' => ['1', true];
-        yield 'bool false' => ['', false];
-        yield 'null' => ['', null];
+        yield 'stringable' => [
+            'abc',
+            new class implements Stringable {
+                public function __toString(): string
+                {
+                    return 'abc';
+                }
+            },
+        ];
     }
 
-    public static function provideSupportedValues(): Generator
+    public static function provideUndecodableValues(): Generator
     {
-        yield 'accepted 0' => [true, ''];
-        yield 'accepted 1' => [true, 'test'];
-        yield 'rejected 0' => [false, 123];
-        yield 'rejected 1' => [false, true];
-        yield 'rejected 2' => [false, null];
-        yield 'rejected 3' => [false, []];
+        yield 'bool' => [true];
+        yield 'null' => [null];
+        yield 'array' => [[1]];
     }
 
-    #[DataProvider('provideSupportedValues')]
-    public function testCanDecodeAndCanEncodeOnlyAcceptNativeValues(bool $expected, mixed $value): void
+    public static function provideEncodableValues(): Generator
     {
-        $type = new StringType();
-
-        self::assertSame($expected, $type->canDecode($value));
-        self::assertSame($expected, $type->canEncode($value));
+        yield 'string' => ['test', 'test'];
+        yield 'empty string' => ['', ''];
     }
 
-    #[DataProvider('provideValues')]
+    public static function provideUnencodableValues(): Generator
+    {
+        yield 'int' => [123];
+        yield 'bool' => [true];
+        yield 'null' => [null];
+    }
+
+    #[DataProvider('provideDecodableValues')]
     public function testDecode(mixed $expected, mixed $value): void
     {
         $type = new StringType();
 
+        self::assertTrue($type->canDecode($value));
         self::assertSame($expected, $type->decode($value));
     }
 
-    #[DataProvider('provideValues')]
+    #[DataProvider('provideUndecodableValues')]
+    public function testDecodeRejectsValuesThatWouldLoseInformation(mixed $value): void
+    {
+        $type = new StringType();
+        self::assertFalse($type->canDecode($value));
+
+        $this->expectException(UnsupportedValueException::class);
+        $type->decode($value);
+    }
+
+    #[DataProvider('provideEncodableValues')]
     public function testEncode(mixed $expected, mixed $value): void
     {
         $type = new StringType();
 
+        self::assertTrue($type->canEncode($value));
         self::assertSame($expected, $type->encode($value));
     }
 
-    public function testCastingAnArrayTriggersAWarning(): void
+    #[DataProvider('provideUnencodableValues')]
+    public function testEncodeOnlyAcceptsNativeValues(mixed $value): void
     {
         $type = new StringType();
-        $warnings = [];
-        set_error_handler(static function (int $level, string $message) use (&$warnings): bool {
-            $warnings[] = $message;
+        self::assertFalse($type->canEncode($value));
 
-            return true;
-        }, E_WARNING);
+        $this->expectException(UnsupportedValueException::class);
+        $type->encode($value);
+    }
 
-        try {
-            self::assertSame('Array', $type->decode([1, 2, 3]));
-            self::assertSame('Array', $type->encode([1, 2, 3]));
-        } finally {
-            restore_error_handler();
-        }
+    public function testCanDecodeExactly(): void
+    {
+        $type = new StringType();
 
-        self::assertSame(['Array to string conversion', 'Array to string conversion'], $warnings);
+        self::assertTrue($type->canDecodeExactly('1'));
+        self::assertFalse($type->canDecodeExactly(1));
     }
 }

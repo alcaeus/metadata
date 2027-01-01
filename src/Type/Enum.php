@@ -10,35 +10,38 @@ use MongoDB\Codec\EncodeIfSupported;
 use MongoDB\Exception\UnsupportedValueException;
 use ReflectionEnum;
 
-use function is_int;
-use function is_string;
-
 /**
  * Stores a backed enum as its backing value
  *
  * @template T of BackedEnum
- * @template-implements Type<int|string, T>
+ * @template-implements LooseType<int|string, T>
  */
-final readonly class Enum implements Type
+final readonly class Enum implements LooseType
 {
     /** @use DecodeIfSupported<int|string, T> */
     use DecodeIfSupported;
     /** @use EncodeIfSupported<int|string, T> */
     use EncodeIfSupported;
 
-    private bool $isIntBacked;
+    private IntType|StringType $backingType;
 
     /** @param class-string<T> $className */
     public function __construct(private string $className)
     {
-        $this->isIntBacked = (string) new ReflectionEnum($className)->getBackingType() === 'int';
+        $this->backingType = (string) new ReflectionEnum($className)->getBackingType() === 'int'
+            ? new IntType()
+            : new StringType();
+    }
+
+    public function canDecodeExactly(mixed $value): bool
+    {
+        return $this->backingType->canDecodeExactly($value) && $this->canDecode($value);
     }
 
     public function canDecode(mixed $value): bool
     {
-        // tryFrom() would coerce or reject values of the wrong type, so check that first
-        return ($this->isIntBacked ? is_int($value) : is_string($value))
-            && $this->className::tryFrom($value) !== null;
+        return $this->backingType->canDecode($value)
+            && $this->className::tryFrom($this->backingType->decode($value)) !== null;
     }
 
     public function canEncode(mixed $value): bool
@@ -52,7 +55,7 @@ final readonly class Enum implements Type
             throw UnsupportedValueException::invalidDecodableValue($value);
         }
 
-        return $this->className::from($value);
+        return $this->className::from($this->backingType->decode($value));
     }
 
     public function encode(mixed $value): int|string

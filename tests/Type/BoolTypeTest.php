@@ -6,6 +6,7 @@ namespace Alcaeus\Tests\Metadata\Type;
 
 use Alcaeus\Metadata\Type\BoolType;
 use Generator;
+use MongoDB\Exception\UnsupportedValueException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -13,49 +14,83 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(BoolType::class)]
 class BoolTypeTest extends TestCase
 {
-    public static function provideValues(): Generator
+    public static function provideDecodableValues(): Generator
     {
-        yield 'string' => [true, 'test'];
-        yield 'int' => [true, 123];
-        yield 'float' => [true, 123.45];
-        yield 'bool true' => [true, true];
-        yield 'bool false' => [false, false];
-        yield 'null' => [false, null];
-        yield 'array' => [true, [1, 2, 3]];
+        yield 'true' => [true, true];
+        yield 'false' => [false, false];
+        yield 'int 1' => [true, 1];
+        yield 'int 0' => [false, 0];
+        yield 'string 1' => [true, '1'];
+        yield 'string 0' => [false, '0'];
+        yield 'string true' => [true, 'true'];
+        yield 'string false' => [false, 'false'];
     }
 
-    public static function provideSupportedValues(): Generator
+    public static function provideUndecodableValues(): Generator
     {
-        yield 'accepted 0' => [true, true];
-        yield 'accepted 1' => [true, false];
-        yield 'rejected 0' => [false, '1'];
-        yield 'rejected 1' => [false, 1];
-        yield 'rejected 2' => [false, null];
-        yield 'rejected 3' => [false, []];
+        yield 'word' => ['yes'];
+        yield 'other int' => [2];
+        yield 'float' => [1.0];
+        yield 'null' => [null];
+        yield 'array' => [[]];
     }
 
-    #[DataProvider('provideSupportedValues')]
-    public function testCanDecodeAndCanEncodeOnlyAcceptNativeValues(bool $expected, mixed $value): void
+    public static function provideEncodableValues(): Generator
     {
-        $type = new BoolType();
-
-        self::assertSame($expected, $type->canDecode($value));
-        self::assertSame($expected, $type->canEncode($value));
+        yield 'true' => [true, true];
+        yield 'false' => [false, false];
     }
 
-    #[DataProvider('provideValues')]
+    public static function provideUnencodableValues(): Generator
+    {
+        yield 'int' => [1];
+        yield 'string' => ['1'];
+        yield 'null' => [null];
+    }
+
+    #[DataProvider('provideDecodableValues')]
     public function testDecode(mixed $expected, mixed $value): void
     {
         $type = new BoolType();
 
+        self::assertTrue($type->canDecode($value));
         self::assertSame($expected, $type->decode($value));
     }
 
-    #[DataProvider('provideValues')]
+    #[DataProvider('provideUndecodableValues')]
+    public function testDecodeRejectsValuesThatWouldLoseInformation(mixed $value): void
+    {
+        $type = new BoolType();
+        self::assertFalse($type->canDecode($value));
+
+        $this->expectException(UnsupportedValueException::class);
+        $type->decode($value);
+    }
+
+    #[DataProvider('provideEncodableValues')]
     public function testEncode(mixed $expected, mixed $value): void
     {
         $type = new BoolType();
 
+        self::assertTrue($type->canEncode($value));
         self::assertSame($expected, $type->encode($value));
+    }
+
+    #[DataProvider('provideUnencodableValues')]
+    public function testEncodeOnlyAcceptsNativeValues(mixed $value): void
+    {
+        $type = new BoolType();
+        self::assertFalse($type->canEncode($value));
+
+        $this->expectException(UnsupportedValueException::class);
+        $type->encode($value);
+    }
+
+    public function testCanDecodeExactly(): void
+    {
+        $type = new BoolType();
+
+        self::assertTrue($type->canDecodeExactly(false));
+        self::assertFalse($type->canDecodeExactly('false'));
     }
 }
