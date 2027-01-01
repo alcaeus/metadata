@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Alcaeus\Tests\Metadata\Attribute;
 
-use Alcaeus\Metadata\Attribute\Document;
-use Alcaeus\Metadata\DocumentMetadataStore;
+use Alcaeus\Metadata\Attribute\MappedObject;
 use Alcaeus\Metadata\FieldMetadata;
+use Alcaeus\Metadata\MetadataRegistry;
 use Alcaeus\Tests\Metadata\Attribute\Fixtures\DocumentWithOnlyIdentifier;
 use Alcaeus\Tests\Metadata\Attribute\Fixtures\DocumentWithoutIdentifier;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -16,35 +16,35 @@ use RuntimeException;
 
 use function sprintf;
 
-#[CoversClass(Document::class)]
-class DocumentTest extends TestCase
+#[CoversClass(MappedObject::class)]
+class MappedObjectTest extends TestCase
 {
-    private DocumentMetadataStore $store;
+    private MetadataRegistry $registry;
 
     protected function setUp(): void
     {
-        $this->store = new DocumentMetadataStore();
+        $this->registry = new MetadataRegistry();
     }
 
     public function testLoadDocumentWithoutIdentifier(): void
     {
         $reflectionClass = new ReflectionClass(DocumentWithoutIdentifier::class);
-        $attribute = $reflectionClass->getAttributes(Document::class)[0]->newInstance();
-        self::assertInstanceOf(Document::class, $attribute);
+        $attribute = $reflectionClass->getAttributes(MappedObject::class)[0]->newInstance();
+        self::assertInstanceOf(MappedObject::class, $attribute);
 
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage(sprintf('No identifier defined for document class "%s"', DocumentWithoutIdentifier::class));
+        $this->expectExceptionMessage(sprintf('No identifier defined for mapped class "%s"', DocumentWithoutIdentifier::class));
 
-        $attribute->createMetadata($reflectionClass, $this->store);
+        $attribute->createMetadata($reflectionClass, $this->registry);
     }
 
     public function testLoadDocumentWithOnlyIdentifier(): void
     {
         $reflectionClass = new ReflectionClass(DocumentWithOnlyIdentifier::class);
-        $attribute = $reflectionClass->getAttributes(Document::class)[0]->newInstance();
-        self::assertInstanceOf(Document::class, $attribute);
+        $attribute = $reflectionClass->getAttributes(MappedObject::class)[0]->newInstance();
+        self::assertInstanceOf(MappedObject::class, $attribute);
 
-        $metadata = $attribute->createMetadata($reflectionClass, $this->store);
+        $metadata = $attribute->createMetadata($reflectionClass, $this->registry);
 
         self::assertInstanceOf(FieldMetadata::class, $metadata->identifier);
         self::assertSame('id', $metadata->identifier->propertyName);

@@ -4,22 +4,22 @@ declare(strict_types=1);
 
 namespace Alcaeus\Metadata\Attribute;
 
-use Alcaeus\Metadata\CollectionMetadata;
 use Alcaeus\Metadata\Reference\ReferenceResolver;
+use Alcaeus\Metadata\StoreMetadata;
 use Alcaeus\Metadata\Type\Reference\Id as IdType;
 use Attribute;
 
-/** References documents in a collection, storing the identifier of the referenced document */
+/** References objects in a store, storing the identifier of the referenced object */
 #[Attribute(Attribute::TARGET_PROPERTY)]
 final class IdReference extends Reference
 {
     /**
-     * @param CollectionMetadata<object> $collection
+     * @param StoreMetadata<object> $store
      *
      * @return IdType<object>
      */
-    protected function createReferenceType(CollectionMetadata $collection, ReferenceResolver $resolver): IdType
+    protected function createReferenceType(StoreMetadata $store, ReferenceResolver $resolver): IdType
     {
-        return new IdType($collection, $resolver);
+        return new IdType($store, $resolver);
     }
 }

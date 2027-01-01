@@ -8,7 +8,7 @@ use Alcaeus\Metadata\Type\Type;
 use ReflectionClass;
 
 /** @template T of object */
-final class DocumentMetadata implements Metadata
+final class ObjectMetadata implements Metadata
 {
     // phpcs:disable
     /** @var class-string<T> */

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Alcaeus\Tests\Metadata\Loader;
 
-use Alcaeus\Metadata\DocumentMetadata;
-use Alcaeus\Metadata\DocumentMetadataStore;
 use Alcaeus\Metadata\Exception\Loader\UnmappedClass;
 use Alcaeus\Metadata\FieldMetadata;
 use Alcaeus\Metadata\Loader\AttributeLoader;
+use Alcaeus\Metadata\MetadataRegistry;
+use Alcaeus\Metadata\ObjectMetadata;
 use Alcaeus\Tests\Metadata\Fixtures\TestDocumentA;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -18,26 +18,26 @@ use PHPUnit\Framework\TestCase;
 class AttributeLoaderTest extends TestCase
 {
     private AttributeLoader $loader;
-    private DocumentMetadataStore $store;
+    private MetadataRegistry $registry;
 
     protected function setUp(): void
     {
         $this->loader = new AttributeLoader();
-        $this->store = new DocumentMetadataStore($this->loader);
+        $this->registry = new MetadataRegistry($this->loader);
     }
 
     public function testLoadMetadataForUnmappedClass(): void
     {
         $this->expectExceptionObject(new UnmappedClass(self::class));
 
-        $this->loader->load(self::class, $this->store);
+        $this->loader->load(self::class, $this->registry);
     }
 
     public function testLoadMetadata(): void
     {
-        $metadata = $this->loader->load(TestDocumentA::class, $this->store);
+        $metadata = $this->loader->load(TestDocumentA::class, $this->registry);
 
-        self::assertInstanceOf(DocumentMetadata::class, $metadata);
+        self::assertInstanceOf(ObjectMetadata::class, $metadata);
         self::assertSame(TestDocumentA::class, $metadata->className);
 
         self::assertInstanceOf(FieldMetadata::class, $metadata->identifier);

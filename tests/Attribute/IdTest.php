@@ -6,8 +6,8 @@ namespace Alcaeus\Tests\Metadata\Attribute;
 
 use Alcaeus\Metadata\Attribute\Field;
 use Alcaeus\Metadata\Attribute\Id;
-use Alcaeus\Metadata\DocumentMetadataStore;
 use Alcaeus\Metadata\FieldMetadata;
+use Alcaeus\Metadata\MetadataRegistry;
 use Alcaeus\Metadata\Type\DateTime;
 use Alcaeus\Metadata\Type\StringType;
 use Alcaeus\Tests\Metadata\Attribute\Fixtures\TestDocument;
@@ -18,11 +18,11 @@ use ReflectionProperty;
 #[CoversClass(Id::class)]
 class IdTest extends TestCase
 {
-    private DocumentMetadataStore $store;
+    private MetadataRegistry $registry;
 
     protected function setUp(): void
     {
-        $this->store = new DocumentMetadataStore();
+        $this->registry = new MetadataRegistry();
     }
 
     public function testIdMapping(): void
@@ -30,7 +30,7 @@ class IdTest extends TestCase
         $reflectionProperty = new ReflectionProperty(TestDocument::class, 'field');
         $field = new Id();
 
-        $metadata = $field->createMetadata($reflectionProperty, $this->store);
+        $metadata = $field->createMetadata($reflectionProperty, $this->registry);
 
         self::assertInstanceOf(FieldMetadata::class, $metadata);
         self::assertSame('field', $metadata->propertyName);
@@ -43,7 +43,7 @@ class IdTest extends TestCase
         $reflectionProperty = new ReflectionProperty(TestDocument::class, 'field');
         $field = new Field(type: new DateTime());
 
-        $metadata = $field->createMetadata($reflectionProperty, $this->store);
+        $metadata = $field->createMetadata($reflectionProperty, $this->registry);
 
         self::assertInstanceOf(FieldMetadata::class, $metadata);
         self::assertInstanceOf(DateTime::class, $metadata->type);

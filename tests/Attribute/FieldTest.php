@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Alcaeus\Tests\Metadata\Attribute;
 
 use Alcaeus\Metadata\Attribute\Field;
-use Alcaeus\Metadata\DocumentMetadataStore;
 use Alcaeus\Metadata\FieldMetadata;
+use Alcaeus\Metadata\MetadataRegistry;
 use Alcaeus\Metadata\Type\DateTime;
 use Alcaeus\Metadata\Type\Hash;
 use Alcaeus\Metadata\Type\Nullable;
@@ -21,11 +21,11 @@ use ReflectionProperty;
 #[CoversClass(Field::class)]
 class FieldTest extends TestCase
 {
-    private DocumentMetadataStore $store;
+    private MetadataRegistry $registry;
 
     protected function setUp(): void
     {
-        $this->store = new DocumentMetadataStore();
+        $this->registry = new MetadataRegistry();
     }
 
     public function testBasicField(): void
@@ -33,7 +33,7 @@ class FieldTest extends TestCase
         $reflectionProperty = new ReflectionProperty(TestDocument::class, 'field');
         $field = new Field();
 
-        $metadata = $field->createMetadata($reflectionProperty, $this->store);
+        $metadata = $field->createMetadata($reflectionProperty, $this->registry);
 
         self::assertInstanceOf(FieldMetadata::class, $metadata);
         self::assertSame('field', $metadata->propertyName);
@@ -46,7 +46,7 @@ class FieldTest extends TestCase
         $reflectionProperty = new ReflectionProperty(TestDocument::class, 'renamedField');
         $field = new Field(fieldName: 'custom_name');
 
-        $metadata = $field->createMetadata($reflectionProperty, $this->store);
+        $metadata = $field->createMetadata($reflectionProperty, $this->registry);
 
         self::assertInstanceOf(FieldMetadata::class, $metadata);
         self::assertSame('renamedField', $metadata->propertyName);
@@ -59,7 +59,7 @@ class FieldTest extends TestCase
         $reflectionProperty = new ReflectionProperty(TestDocument::class, 'typedDateTimeImmutableField');
         $field = new Field(type: new DateTime());
 
-        $metadata = $field->createMetadata($reflectionProperty, $this->store);
+        $metadata = $field->createMetadata($reflectionProperty, $this->registry);
 
         self::assertInstanceOf(FieldMetadata::class, $metadata);
         self::assertInstanceOf(DateTime::class, $metadata->type);
@@ -70,7 +70,7 @@ class FieldTest extends TestCase
         $reflectionProperty = new ReflectionProperty(TestDocument::class, 'guessedDateTimeField');
         $field = new Field();
 
-        $metadata = $field->createMetadata($reflectionProperty, $this->store);
+        $metadata = $field->createMetadata($reflectionProperty, $this->registry);
 
         self::assertInstanceOf(FieldMetadata::class, $metadata);
         self::assertInstanceOf(DateTime::class, $metadata->type);
@@ -81,7 +81,7 @@ class FieldTest extends TestCase
         $reflectionProperty = new ReflectionProperty(TestDocument::class, 'nullableDateTimeField');
         $field = new Field();
 
-        $metadata = $field->createMetadata($reflectionProperty, $this->store);
+        $metadata = $field->createMetadata($reflectionProperty, $this->registry);
 
         self::assertInstanceOf(FieldMetadata::class, $metadata);
         self::assertInstanceOf(Nullable::class, $metadata->type);
@@ -93,7 +93,7 @@ class FieldTest extends TestCase
         $reflectionProperty = new ReflectionProperty(TestDocument::class, 'unionTypedField');
         $field = new Field();
 
-        $metadata = $field->createMetadata($reflectionProperty, $this->store);
+        $metadata = $field->createMetadata($reflectionProperty, $this->registry);
 
         self::assertInstanceOf(FieldMetadata::class, $metadata);
         self::assertInstanceOf(Union::class, $metadata->type);
@@ -107,7 +107,7 @@ class FieldTest extends TestCase
         $reflectionProperty = new ReflectionProperty(TestDocument::class, 'arrayFieldWithoutPHPDoc');
         $field = new Field();
 
-        $metadata = $field->createMetadata($reflectionProperty, $this->store);
+        $metadata = $field->createMetadata($reflectionProperty, $this->registry);
 
         self::assertInstanceOf(FieldMetadata::class, $metadata);
         self::assertInstanceOf(Hash::class, $metadata->type);
@@ -118,7 +118,7 @@ class FieldTest extends TestCase
         $reflectionProperty = new ReflectionProperty(TestDocument::class, 'arrayFieldWithPHPDocAsListOfStrings');
         $field = new Field();
 
-        $metadata = $field->createMetadata($reflectionProperty, $this->store);
+        $metadata = $field->createMetadata($reflectionProperty, $this->registry);
 
         self::assertInstanceOf(FieldMetadata::class, $metadata);
         self::assertInstanceOf(PackedArray::class, $metadata->type);

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Alcaeus\Metadata\Loader;
 
-use Alcaeus\Metadata\DocumentMetadata;
-use Alcaeus\Metadata\DocumentMetadataStore;
+use Alcaeus\Metadata\MetadataRegistry;
+use Alcaeus\Metadata\ObjectMetadata;
 
 interface Loader
 {
@@ -20,9 +20,9 @@ interface Loader
     /**
      * @param class-string<T> $className
      *
-     * @return DocumentMetadata<T>
+     * @return ObjectMetadata<T>
      *
      * @template T of object
      */
-    public function load(string $className, DocumentMetadataStore $store): DocumentMetadata;
+    public function load(string $className, MetadataRegistry $registry): ObjectMetadata;
 }

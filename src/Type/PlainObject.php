@@ -16,7 +16,7 @@ use function get_object_vars;
  * @template T of object
  * @template-implements Type<BSONDocument, T>
  */
-final readonly class ObjectType implements Type
+final readonly class PlainObject implements Type
 {
     /** @use DecodeIfSupported<BSONDocument, T> */
     use DecodeIfSupported;

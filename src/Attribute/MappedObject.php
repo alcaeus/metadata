@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Alcaeus\Metadata\Attribute;
 
-use Alcaeus\Metadata\DocumentMetadata;
-use Alcaeus\Metadata\DocumentMetadataStore;
+use Alcaeus\Metadata\MetadataRegistry;
+use Alcaeus\Metadata\ObjectMetadata;
 use Attribute;
 use ReflectionAttribute;
 use ReflectionClass;
@@ -16,16 +16,16 @@ use function assert;
 use function sprintf;
 
 #[Attribute(Attribute::TARGET_CLASS)]
-final class Document
+final class MappedObject
 {
     /**
      * @param ReflectionClass<T> $reflectionClass
      *
-     * @return DocumentMetadata<T>
+     * @return ObjectMetadata<T>
      *
      * @template T of object
      */
-    public function createMetadata(ReflectionClass $reflectionClass, DocumentMetadataStore $store): DocumentMetadata
+    public function createMetadata(ReflectionClass $reflectionClass, MetadataRegistry $registry): ObjectMetadata
     {
         $identifier = null;
         $fields = [];
@@ -46,7 +46,7 @@ final class Document
             $fieldAttribute = $attributes[0]->newInstance();
             assert($fieldAttribute instanceof Field);
 
-            $fields[$reflectionProperty->name] = $fieldAttribute->createMetadata($reflectionProperty, $store);
+            $fields[$reflectionProperty->name] = $fieldAttribute->createMetadata($reflectionProperty, $registry);
 
             if (! $fieldAttribute instanceof Id) {
                 continue;
@@ -57,11 +57,11 @@ final class Document
 
         if (! $identifier) {
             throw new RuntimeException(
-                sprintf('No identifier defined for document class "%s"', $reflectionClass->name),
+                sprintf('No identifier defined for mapped class "%s"', $reflectionClass->name),
             );
         }
 
-        return new DocumentMetadata($reflectionClass, $identifier, $fields);
+        return new ObjectMetadata($reflectionClass, $identifier, $fields);
     }
 
     public function isExcludedProperty(ReflectionProperty $property): bool

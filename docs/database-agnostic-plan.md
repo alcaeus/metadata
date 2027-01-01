@@ -167,7 +167,7 @@ One pull request each. The library is experimental and unpublished, so there is 
 
 - [x] **1. Loose in, strict out.** Apply the rules above to the current types. Independent of everything else.
 - [x] **2. Decoded identifiers.** Change what `ReferenceResolver` receives.
-- [ ] **3. Renames.** Mechanical, no change in behaviour.
+- [x] **3. Renames.** Mechanical, no change in behaviour.
 - [ ] **4. Split types and codecs.** Own `Codec` and `Format` interfaces; `TypeGuesser` returns descriptions; the
   current BSON behaviour becomes the MongoDB format. The largest step.
 - [ ] **5. Neutral mapping.** Stores defined in the registry, `#[Reference]`, and `_id`, `ObjectId` and DBRef in the

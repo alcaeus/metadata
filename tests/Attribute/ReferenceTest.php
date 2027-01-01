@@ -7,7 +7,7 @@ namespace Alcaeus\Metadata\Tests\Attribute;
 use Alcaeus\Metadata\Attribute\DbReference;
 use Alcaeus\Metadata\Attribute\IdReference;
 use Alcaeus\Metadata\Attribute\Reference;
-use Alcaeus\Metadata\DocumentMetadataStore;
+use Alcaeus\Metadata\MetadataRegistry;
 use Alcaeus\Metadata\Type\Hash;
 use Alcaeus\Metadata\Type\Nullable;
 use Alcaeus\Metadata\Type\PackedArray;
@@ -32,12 +32,12 @@ class ReferenceTest extends TestCase
 {
     public function testReferenceTypesFollowThePropertyType(): void
     {
-        $fields = (new DocumentMetadataStore())->getMetadata(Post::class)->fields;
+        $fields = (new MetadataRegistry())->getMetadata(Post::class)->fields;
 
         $author = $fields['author']->type;
         self::assertInstanceOf(Id::class, $author);
         self::assertSame(Author::class, $author->metadata->className);
-        self::assertSame('authors', $author->collection->collectionName);
+        self::assertSame('authors', $author->store->storeName);
 
         self::assertSame('approvedBy', $fields['approver']->fieldName);
         self::assertInstanceOf(DbRef::class, $this->unwrap($fields['approver']->type, Nullable::class));
@@ -51,7 +51,7 @@ class ReferenceTest extends TestCase
     #[DataProvider('provideInvalidReferences')]
     public function testUnsupportedPropertyTypes(string $className): void
     {
-        $metadata = (new DocumentMetadataStore())->getMetadata($className);
+        $metadata = (new MetadataRegistry())->getMetadata($className);
 
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('can be referenced');

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Alcaeus\Metadata\Tests\Type\Reference;
 
-use Alcaeus\Metadata\CollectionMetadata;
-use Alcaeus\Metadata\DocumentMetadataStore;
+use Alcaeus\Metadata\MetadataRegistry;
 use Alcaeus\Metadata\Reference\UnresolvableReferenceResolver;
+use Alcaeus\Metadata\StoreMetadata;
 use Alcaeus\Metadata\Type\Reference\DbRef;
 use Alcaeus\Metadata\Type\Reference\Reference;
 use Alcaeus\Tests\Metadata\Fixtures\Author;
@@ -25,8 +25,8 @@ class DbRefTest extends TestCase
 
     protected function setUp(): void
     {
-        $metadata = (new DocumentMetadataStore())->getMetadata(Author::class);
-        $this->type = new DbRef(new CollectionMetadata('authors', $metadata), new UnresolvableReferenceResolver());
+        $metadata = (new MetadataRegistry())->getMetadata(Author::class);
+        $this->type = new DbRef(new StoreMetadata('authors', $metadata), new UnresolvableReferenceResolver());
     }
 
     public function testRoundTrip(): void
