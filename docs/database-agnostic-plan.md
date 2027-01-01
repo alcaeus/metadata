@@ -166,7 +166,7 @@ PHP reserves `object`, so nothing can be named `Object`.
 One pull request each. The library is experimental and unpublished, so there is no backward compatibility layer.
 
 - [x] **1. Loose in, strict out.** Apply the rules above to the current types. Independent of everything else.
-- [ ] **2. Decoded identifiers.** Change what `ReferenceResolver` receives.
+- [x] **2. Decoded identifiers.** Change what `ReferenceResolver` receives.
 - [ ] **3. Renames.** Mechanical, no change in behaviour.
 - [ ] **4. Split types and codecs.** Own `Codec` and `Format` interfaces; `TypeGuesser` returns descriptions; the
   current BSON behaviour becomes the MongoDB format. The largest step.

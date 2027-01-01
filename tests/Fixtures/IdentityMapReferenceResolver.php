@@ -52,7 +52,7 @@ class IdentityMapReferenceResolver implements ReferenceResolver
                 Document::hydrate($metadata, $object, BSONDocument::fromPHP($this->documents[$identifier]));
             },
         );
-        $metadata->identifier->setEncodedValue($object, $identifier);
+        $metadata->identifier->setDecodedValue($object, $identifier);
         $this->register($collection->collectionName, $identifier, $object);
 
         return $object;
