@@ -171,7 +171,7 @@ One pull request each. The library is experimental and unpublished, so there is 
 - [x] **4. Split types and codecs.** Own `Codec` and `Format` interfaces; fields keep the property type; the current BSON behaviour becomes the MongoDB format. The largest step.
 - [x] **5. Neutral mapping.** Stores defined in the registry, `#[Reference]`, and `_id`, `ObjectId` and DBRef in the
   MongoDB namespace. `#[Id]` becomes optional.
-- [ ] **6. JSON format.** Needs no server, and shows whether the design really is neutral.
+- [x] **6. JSON format.** Needs no server, and shows whether the design really is neutral.
 - [ ] **7. Dependencies.** Make `ext-mongodb` and `mongodb/mongodb` optional. Splitting packages can come later.
 
 Lazy loading and the class graph carry over. The README and `AGENTS.md` change along with each step.

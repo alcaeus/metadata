@@ -9,11 +9,15 @@ use Alcaeus\Metadata\Codec\Codec;
 use Alcaeus\Metadata\Codec\EnumCodec;
 use Alcaeus\Metadata\Codec\FloatCodec;
 use Alcaeus\Metadata\Codec\IntCodec;
+use Alcaeus\Metadata\Codec\ListCodec;
 use Alcaeus\Metadata\Codec\LooseCodec;
+use Alcaeus\Metadata\Codec\MapCodec;
 use Alcaeus\Metadata\Codec\MixedCodec;
 use Alcaeus\Metadata\Codec\NullableCodec;
+use Alcaeus\Metadata\Codec\PlainObjectCodec;
 use Alcaeus\Metadata\Codec\ReferenceCodec;
 use Alcaeus\Metadata\Codec\StringCodec;
+use Alcaeus\Metadata\Codec\StringUuidCodec;
 use Alcaeus\Metadata\Codec\UnionCodec;
 use Alcaeus\Metadata\Exception\Format\UnsupportedType;
 use Alcaeus\Metadata\MetadataRegistry;
@@ -22,10 +26,13 @@ use Alcaeus\Metadata\Type\ReferenceType;
 use BackedEnum;
 use DateTimeImmutable;
 use DateTimeInterface;
+use ReflectionClass;
 use ReflectionEnum;
+use ReflectionProperty;
 use stdClass;
 use Symfony\Component\TypeInfo\Type;
 use Symfony\Component\TypeInfo\TypeIdentifier;
+use Symfony\Component\Uid\Uuid;
 
 use function array_map;
 use function class_exists;
@@ -87,15 +94,30 @@ abstract class BaseFormat implements Format
     /** @param class-string<DateTimeInterface> $className Never the interface itself */
     abstract protected function dateTimeCodec(string $className): Codec;
 
-    abstract protected function listCodec(Codec $itemCodec): Codec;
+    protected function listCodec(Codec $itemCodec): Codec
+    {
+        return new ListCodec($itemCodec);
+    }
 
-    abstract protected function mapCodec(Codec $itemCodec): Codec;
+    protected function mapCodec(Codec $itemCodec): Codec
+    {
+        return new MapCodec($itemCodec);
+    }
 
     /** @param ObjectMetadata<object> $metadata */
     abstract protected function mappedObjectCodec(ObjectMetadata $metadata, MetadataRegistry $registry): Codec;
 
+    /** @param class-string<Uuid> $className */
+    protected function uuidCodec(string $className): Codec
+    {
+        return new StringUuidCodec($className);
+    }
+
     /** @param class-string $className */
-    abstract protected function plainObjectCodec(string $className): Codec;
+    protected function plainObjectCodec(string $className): Codec
+    {
+        return new PlainObjectCodec($className);
+    }
 
     protected function referenceCodec(ReferenceType $type, MetadataRegistry $registry): Codec
     {
@@ -158,11 +180,44 @@ abstract class BaseFormat implements Format
             throw UnsupportedType::unknownClass($className);
         }
 
-        $metadata = $registry->tryGetMetadata($className);
+        if (is_a($className, Uuid::class, true)) {
+            return $this->uuidCodec($className);
+        }
 
-        return $metadata !== null
-            ? $this->mappedObjectCodec($metadata, $registry)
-            : $this->plainObjectCodec($className);
+        $metadata = $registry->tryGetMetadata($className);
+        if ($metadata !== null) {
+            return $this->mappedObjectCodec($metadata, $registry);
+        }
+
+        // Only public properties are stored, so any other state would be lost
+        if (! $this->hasOnlyPublicState(new ReflectionClass($className))) {
+            throw UnsupportedType::hiddenState($className);
+        }
+
+        return $this->plainObjectCodec($className);
+    }
+
+    /** @param ReflectionClass<object> $class */
+    private function hasOnlyPublicState(ReflectionClass $class): bool
+    {
+        if ($class->name === stdClass::class) {
+            return true;
+        }
+
+        // Internal classes keep their state out of reach of reflection
+        if ($class->isInternal()) {
+            return false;
+        }
+
+        foreach ($class->getProperties(ReflectionProperty::IS_PRIVATE | ReflectionProperty::IS_PROTECTED) as $property) {
+            if (! $property->isStatic()) {
+                return false;
+            }
+        }
+
+        $parent = $class->getParentClass();
+
+        return $parent === false || $this->hasOnlyPublicState($parent);
     }
 
     /** @param Type\UnionType<Type> $type */
