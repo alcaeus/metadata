@@ -7,6 +7,7 @@ namespace Alcaeus\Metadata\Attribute;
 use Alcaeus\Metadata\FieldMetadata;
 use Alcaeus\Metadata\MetadataRegistry;
 use Alcaeus\Metadata\Type\ReferenceType;
+use Attribute;
 use InvalidArgumentException;
 use ReflectionProperty;
 use Symfony\Component\TypeInfo\Type;
@@ -15,7 +16,9 @@ use Symfony\Component\TypeInfo\TypeIdentifier;
 use function class_exists;
 use function sprintf;
 
-abstract class Reference extends Field
+/** References an object in a store */
+#[Attribute(Attribute::TARGET_PROPERTY)]
+class Reference extends Field
 {
     public function __construct(
         public readonly string $store,
@@ -25,7 +28,10 @@ abstract class Reference extends Field
     }
 
     /** @param class-string $className */
-    abstract protected function createReferenceType(string $className): ReferenceType;
+    protected function createReferenceType(string $className): ReferenceType
+    {
+        return new ReferenceType($className, $this->store);
+    }
 
     public function createReferenceMetadata(ReflectionProperty $reflectionProperty, MetadataRegistry $registry): FieldMetadata
     {

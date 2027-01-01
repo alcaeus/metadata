@@ -6,20 +6,19 @@ namespace Alcaeus\Metadata\Codec;
 
 use Alcaeus\Metadata\Exception\Codec\UnsupportedValue;
 use Alcaeus\Metadata\Exception\Reference\MissingIdentifier;
+use Alcaeus\Metadata\Exception\Reference\NotReferenceable;
+use Alcaeus\Metadata\Exception\Store\StoreClassMismatch;
+use Alcaeus\Metadata\FieldMetadata;
 use Alcaeus\Metadata\Format\Format;
 use Alcaeus\Metadata\MetadataRegistry;
 use Alcaeus\Metadata\StoreMetadata;
+use Alcaeus\Metadata\Type\ReferenceType;
 
-/**
- * Stores a reference as the identifier of the referenced object, in the format of the referencing object
- *
- * @template ObjectType of object
- */
+/** Stores a reference as the identifier of the referenced object, in the format of the referencing object */
 final readonly class ReferenceCodec implements Codec
 {
-    /** @param StoreMetadata<ObjectType> $store */
     public function __construct(
-        private StoreMetadata $store,
+        private ReferenceType $type,
         private Format $format,
         private MetadataRegistry $registry,
     ) {
@@ -30,50 +29,63 @@ final readonly class ReferenceCodec implements Codec
         return $this->identifierCodec()->canDecode($value);
     }
 
-    /** @return ObjectType */
     public function decode(mixed $value): object
     {
         if (! $this->canDecode($value)) {
             throw UnsupportedValue::invalidDecodableValue($value);
         }
 
-        // The resolver may read from another kind of storage, so it gets the PHP value
+        // The resolver reads from the target store, which may use another format, so it gets the PHP value
         return $this->registry->referenceResolver->getReference(
-            $this->store,
+            $this->targetStore(),
             $this->identifierCodec()->decode($value),
             $this->registry,
         );
     }
 
+    /** @phpstan-assert-if-true object $value */
     public function canEncode(mixed $value): bool
     {
-        return $value instanceof $this->store->objectMetadata->className;
+        return $value instanceof $this->type->referencedClass;
     }
 
-    /**
-     * Returns the identifier of the object as stored, without loading the object
-     *
-     * @param ObjectType $value
-     */
+    /** Returns the identifier of the object as stored, without loading the object */
     public function encode(mixed $value): mixed
     {
         if (! $this->canEncode($value)) {
             throw UnsupportedValue::invalidEncodableValue($value);
         }
 
-        $identifier = $this->store->objectMetadata->identifier;
+        $this->targetStore();
+
+        $identifier = $this->identifier();
         if (! $identifier->property->isInitialized($value) || $identifier->getValue($value) === null) {
-            throw new MissingIdentifier($this->store->objectMetadata->className);
+            throw new MissingIdentifier($this->type->referencedClass);
         }
 
         return $this->identifierCodec()->encode($identifier->getValue($value));
     }
 
-    /**
-     * Not kept, as building it loads the metadata of the referenced class
-     */
+    /** @return StoreMetadata<object> */
+    private function targetStore(): StoreMetadata
+    {
+        $store = $this->registry->getStore($this->type->store);
+        if ($store->className !== $this->type->referencedClass) {
+            throw new StoreClassMismatch($store->name, $this->type->referencedClass, $store->className);
+        }
+
+        return $store;
+    }
+
+    private function identifier(): FieldMetadata
+    {
+        return $this->registry->getMetadata($this->type->referencedClass)->identifier
+            ?? throw new NotReferenceable($this->type->referencedClass);
+    }
+
+    /** Not kept, as building it loads the metadata of the referenced class */
     private function identifierCodec(): Codec
     {
-        return $this->format->codecFor($this->store->objectMetadata->identifier->type, $this->registry);
+        return $this->format->codecFor($this->identifier()->type, $this->registry);
     }
 }

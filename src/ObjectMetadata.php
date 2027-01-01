@@ -22,7 +22,7 @@ final class ObjectMetadata implements Metadata
      */
     public function __construct(
         public readonly ReflectionClass $class,
-        public readonly FieldMetadata $identifier,
+        public readonly ?FieldMetadata $identifier,
         public readonly array $fields,
     ) {
     }

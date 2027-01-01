@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Alcaeus\Metadata\Reference;
 
+use Alcaeus\Metadata\Exception\Reference\NotReferenceable;
 use Alcaeus\Metadata\Exception\Reference\ReferenceNotResolvable;
 use Alcaeus\Metadata\MetadataRegistry;
 use Alcaeus\Metadata\StoreMetadata;
@@ -20,11 +21,13 @@ final readonly class UnresolvableReferenceResolver implements ReferenceResolver
      */
     public function getReference(StoreMetadata $store, mixed $identifier, MetadataRegistry $registry): object
     {
-        $metadata = $store->objectMetadata;
+        $metadata = $registry->getMetadata($store->className);
         $object = $metadata->class->newLazyGhost(
             static fn () => throw new ReferenceNotResolvable($store),
         );
-        $metadata->identifier->setValue($object, $identifier);
+
+        $field = $metadata->identifier ?? throw new NotReferenceable($store->className);
+        $field->setValue($object, $identifier);
 
         return $object;
     }

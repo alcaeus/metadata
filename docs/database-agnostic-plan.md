@@ -169,7 +169,7 @@ One pull request each. The library is experimental and unpublished, so there is 
 - [x] **2. Decoded identifiers.** Change what `ReferenceResolver` receives.
 - [x] **3. Renames.** Mechanical, no change in behaviour.
 - [x] **4. Split types and codecs.** Own `Codec` and `Format` interfaces; fields keep the property type; the current BSON behaviour becomes the MongoDB format. The largest step.
-- [ ] **5. Neutral mapping.** Stores defined in the registry, `#[Reference]`, and `_id`, `ObjectId` and DBRef in the
+- [x] **5. Neutral mapping.** Stores defined in the registry, `#[Reference]`, and `_id`, `ObjectId` and DBRef in the
   MongoDB namespace. `#[Id]` becomes optional.
 - [ ] **6. JSON format.** Needs no server, and shows whether the design really is neutral.
 - [ ] **7. Dependencies.** Make `ext-mongodb` and `mongodb/mongodb` optional. Splitting packages can come later.
